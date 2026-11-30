@@ -636,6 +636,13 @@
     }
     if (co.suburb && findSuburb(co.suburb) && $("#heroSuburb")) { $("#heroSuburb").value = co.suburb; }
     renderSections(); hcInit();
+    // Old QR codes: /product/<slug>/<id> redirects to /products?item=<id>&from=<slug> and opens that product.
+    var qp = new URLSearchParams(location.search), qsItem = qp.get("item");
+    if (qsItem) {
+      var hit = BYID[qsItem];
+      if (!hit) { var want = slug(String(qp.get("from") || "").replace(/-?(custom|online|fixed|trade)-?$/i, "")); hit = want ? DATA.products.filter(function (p) { return slug(p.name) === want; })[0] : null; }
+      if (hit) { var hc = document.getElementById("cat-" + slug(niceCat(hit.category))); if (hc) hc.scrollIntoView(); openProduct(hit.id); }
+    }
   }).catch(function (e) {
     var box = $("#grid") || $("#psSections"); if (!box) return;
     box.innerHTML = '<div class="empty">' + esc(e.message || "Products couldn't be loaded.") + ' Please call <a href="tel:0397996399">(03) 9799 6399</a>.</div>';
