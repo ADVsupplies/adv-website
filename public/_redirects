@@ -1,0 +1,4 @@
+# Old Square Online product links (printed QR codes on in-store price tickets).
+# /product/<slug>/<SquareItemId> opens that product on the new site.
+/product/:slug/:id   /products?item=:id&from=:slug   301
+/product/*           /products                       301
