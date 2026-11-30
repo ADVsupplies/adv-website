@@ -153,7 +153,7 @@
     var list = filtered();
     var shown = list.slice(0, S.shown);
     $("#grid").innerHTML = shown.length ? shown.map(function (p) {
-      var img = p.image ? '<div class="p-img" style="background-image:url(\'' + esc(p.image) + '\')">' : '<div class="p-img none">ADV';
+      var img = p.image ? '<div class="p-img" style="background-image:url(\'' + esc(pimg(p.image, 480)) + '\')">' : '<div class="p-img none">ADV';
       return '<button class="p" data-id="' + p.id + '">' + img + (p.out ? '<span class="p-tag out">Out of stock</span>' : p.bulk ? '<span class="p-tag">Bulk m³</span>' : !p.deliver ? '<span class="p-tag out">Pick up only</span>' : "") + "</div>" +
         '<div class="p-b"><div class="p-cat">' + esc(niceCat(p.category)) + '</div><div class="p-n">' + esc(p.name) + "</div>" +
         '<div class="p-pr">' + (p.bulk ? money(p.price) + " <small>per m³</small>" : (p.variations.length > 1 ? "<small>from</small> " : "") + money(p.price)) + "</div></div></button>";
@@ -161,13 +161,16 @@
     $("#moreBtn").hidden = list.length <= S.shown;
   }
 
+  // Square serves full-size original PNGs from the US; resize, compress and cache them via Netlify's image CDN.
+  function pimg(u, w) { return /^https:\/\/items-images-production\.s3\./.test(u) ? "/.netlify/images?url=" + encodeURIComponent(u) + "&w=" + w + "&q=72" : u; }
+
   /* ---------- product modal ---------- */
   var M = { p: null, qty: 1, variationId: null };
   function openProduct(id) {
     var p = BYID[id]; if (!p) return;
     var firstIn = p.bulk ? null : (p.variations.filter(function (v) { return v.stock !== 0; })[0] || p.variations[0]);
     M = { p: p, qty: 1, variationId: p.bulk ? null : firstIn.id };
-    $("#mImg").style.backgroundImage = p.image ? "url('" + p.image + "')" : "none";
+    $("#mImg").style.backgroundImage = p.image ? "url('" + pimg(p.image, 900) + "')" : "none";
     $("#mCat").textContent = niceCat(p.category);
     $("#mName").textContent = p.name;
     $("#mPrice").innerHTML = p.bulk ? money2(p.price) + " <small>per m³</small>" : (p.variations.length > 1 ? "<small>from</small> " : "") + money2(p.price);
@@ -268,7 +271,7 @@
       var h = cart.map(function (l, i) {
         var p = BYID[l.id]; if (!p) return "";
         var qty = '<div class="qty sm"><button data-li="' + i + '" data-d="-1" aria-label="Less">−</button><input data-li="' + i + '" type="number" value="' + l.qty + '" step="' + (p.bulk ? DATA.settings.bulkStep : 1) + '"><button data-li="' + i + '" data-d="1" aria-label="More">+</button></div>';
-        return '<div class="li"><div class="li-img" style="background-image:url(\'' + esc(p.image || "") + '\')"></div><div><div class="li-n">' + esc(p.name) + '</div><div class="li-s">' +
+        return '<div class="li"><div class="li-img" style="background-image:url(\'' + esc(p.image ? pimg(p.image, 160) : "") + '\')"></div><div><div class="li-n">' + esc(p.name) + '</div><div class="li-s">' +
           (p.bulk ? fmtM3(l.qty) + " · " + money2(p.price) + " per m³" : esc(variationName(l))) + "</div>" + qty + '</div><div class="li-r"><b>' + money2(linePrice(l)) + '</b><button class="li-rm" data-rm="' + i + '">Remove</button></div></div>';
       }).join("");
       if (hasPavers()) h += PAVER_NOTE;
@@ -506,7 +509,7 @@
     });
   }
   function pcard(p, cat) {
-    var img = p.image || cat.img;
+    var img = p.image ? pimg(p.image, 480) : cat.img;
     var tag = p.out ? '<span class="pc-tag out">Out of stock</span>' : !p.deliver ? '<span class="pc-tag pk">Pick up</span>' : "";
     var unit = p.bulk ? "per m³" : (p.variations && p.variations.length > 1 ? "from" : "each");
     return '<button type="button" class="pcard" data-id="' + p.id + '"><span class="pc-img"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : "") + ">" + tag + '</span><span class="pc-b"><span class="pc-n">' + esc(p.name) + '</span><span class="pc-row"><span class="pc-pr"><b>' + money(p.price) + "</b><span>" + unit + '</span></span><span class="pc-v">View</span></span></span></button>';

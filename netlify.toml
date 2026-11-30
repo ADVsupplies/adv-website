@@ -2,6 +2,9 @@
   publish = "public"
   functions = "netlify/functions"
 
+[images]
+  remote_images = ["https://items-images-production\\.s3\\.us-west-2\\.amazonaws\\.com/.*"]
+
 [functions]
   node_bundler = "esbuild"
 
