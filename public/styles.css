@@ -178,7 +178,7 @@ input,select,textarea{font:inherit;color:inherit}
 @media(max-width:900px){
   .hero-grid{grid-template-columns:1fr}.hero h1{font-size:42px}
   .nav{display:none}.cart-btn{margin-left:auto}
-  .modal-box{grid-template-columns:1fr}.m-img{min-height:220px;padding:12px}
+  .modal-box{grid-template-columns:1fr}.m-img{min-height:0;padding:0;height:min(calc((100vw - 24px) * .75),360px);background-size:cover}
   .modal{place-items:start center;padding:calc(env(safe-area-inset-top) + 64px) 12px calc(env(safe-area-inset-bottom) + 16px)}
   .modal-box{max-height:calc(100dvh - 64px - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
   .modal .x{position:sticky;top:8px;justify-self:end;margin:8px 8px -52px 0;width:44px;height:44px;padding:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);color:#222;font-size:30px}
