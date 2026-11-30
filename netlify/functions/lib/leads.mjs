@@ -99,7 +99,7 @@ export async function saveLead(input, transcript = "") {
   }
   await sendAlert({
     kind: "chat",
-    subject: `Website chat lead: ${l.name}${l.suburb ? ", " + l.suburb : ""}`,
+    subject: `NEW Chat enquiry: ${l.name}${l.suburb ? ", " + l.suburb : ""}`,
     html: alertHtml("New lead from ADV Assist (website chat)", [["Name", l.name], ["Phone", l.phone], ["Email", l.email], ["Suburb", l.suburb], ["Customer", l.customer_type], ["Summary", l.summary]]),
     sms: false,
   });
