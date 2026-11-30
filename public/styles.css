@@ -114,10 +114,10 @@ input,select,textarea{font:inherit;color:inherit}
 .modal,.drawer{position:fixed;inset:0;z-index:50}
 .modal{background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}
 .modal[hidden],.drawer[hidden]{display:none}
-.modal-box{background:#fff;border-radius:12px;max-width:900px;width:100%;max-height:calc(100vh - 40px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;position:relative}
+.modal-box{background:#fff;border-radius:12px;max-width:900px;width:100%;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;position:relative}
 .x{position:absolute;right:10px;top:8px;background:none;border:0;font-size:32px;line-height:1;color:#555;z-index:2;padding:4px 8px}
 .x:hover{color:var(--red)}
-.m-img{background:#ece8e1 center/cover no-repeat;min-height:340px}
+.m-img{background:#fff center/contain no-repeat;background-origin:content-box;padding:24px;min-height:340px}
 .m-body{padding:28px}
 .m-cat{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-weight:600}
 .m-body h3{font:800 34px/1.05 var(--head);text-transform:uppercase;margin:4px 0 8px}
@@ -178,7 +178,10 @@ input,select,textarea{font:inherit;color:inherit}
 @media(max-width:900px){
   .hero-grid{grid-template-columns:1fr}.hero h1{font-size:42px}
   .nav{display:none}.cart-btn{margin-left:auto}
-  .modal-box{grid-template-columns:1fr}.m-img{min-height:220px}
+  .modal-box{grid-template-columns:1fr}.m-img{min-height:220px;padding:12px}
+  .modal{place-items:start center;padding:calc(env(safe-area-inset-top) + 64px) 12px calc(env(safe-area-inset-bottom) + 16px)}
+  .modal-box{max-height:calc(100dvh - 64px - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .modal .x{position:sticky;top:8px;justify-self:end;margin:8px 8px -52px 0;width:44px;height:44px;padding:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);color:#222;font-size:30px}
   .ftr-grid{grid-template-columns:1fr}
   .topbar span{display:none}.topbar .wrap{justify-content:center}
 }
@@ -279,3 +282,5 @@ input,select,textarea{font:inherit;color:inherit}
 @keyframes bpPulse{0%,100%{opacity:.25}50%{opacity:1}}.bp-pulse{animation:bpPulse 2.2s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){.bp-cam{animation:none;transform:rotateX(-24deg) rotateY(-38deg)}.bp-veil{display:none}.bp-lab,.bp-dim{animation:none;opacity:1}.bp-tag i{animation:none}.bp-tag i+i{display:none}.bp svg *{animation:none}}
 @container (max-width:430px){.bp-lab{font-size:2.95cqw;letter-spacing:.03em;gap:1.2cqw}.bp-lab::before{width:3.4cqw}.bp-tag{font-size:2.7cqw}.bp-dim{font-size:2.6cqw}}
+/* hide chat bubble while product pop-up is open */
+body:has(#modal:not([hidden])) .advc-btn{display:none}

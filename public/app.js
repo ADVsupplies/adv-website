@@ -572,6 +572,7 @@
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (t.closest("[data-close]")) { closeAll(); return; }
+    if (t.id === "modal") { closeAll(); return; }
     var sc = t.closest("[data-shopcat]");
     if (sc && DATA) {
       var want = sc.dataset.shopcat, hit = DATA.categories.filter(function (x) { return x.toUpperCase().indexOf(want) === 0; })[0];
