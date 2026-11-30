@@ -80,17 +80,17 @@ export function teamAlert(kind, b) {
   const name = clean(b.name, 100), email = clean(b.email, 150), phone = clean(b.phone || b.mobile, 40);
   if (kind === "trade")
     return {
-      subject: `Trade application: ${clean(b.business, 80)} (${name})`,
+      subject: `NEW Trade submission: ${clean(b.business, 80)} (${name})`,
       html: alertHtml("New ADV Trade application", [["Business", clean(b.business, 150)], ["ABN", clean(b.abn, 20)], ["Name", name], ["Mobile", phone], ["Email", email], ["Trade", clean(b.trade, 60)], ["Suburbs", clean(b.suburbs, 300)]], "Call them within one business day to set up trade pricing."),
     };
   if (kind === "quote") {
     const items = String(b.items || "").split(/\n/).map((i) => clean(i, 150)).filter(Boolean).slice(0, 20).join("\n");
     return {
-      subject: `Quote request: ${name}, ${clean(b.suburb, 40) || "suburb n/a"}`,
+      subject: `NEW Quote submission: ${name}, ${clean(b.suburb, 40) || "suburb n/a"}`,
       html: alertHtml("New quote request from the website cart", [["Name", name], ["Phone", phone], ["Email", email], [b.mode === "pickup" ? "Pick up" : "Deliver to", b.mode === "pickup" ? "Yes" : clean(b.suburb, 80) || "Suburb not chosen yet"], ["Items", items]], "Send the prices within one business day."),
     };
   }
-  if (kind === "news") return { subject: `Email sign-up: ${email}`, html: alertHtml("New email sign-up (website footer)", [["Email", email], ["Name", name]]) };
+  if (kind === "news") return { subject: `NEW Email sign-up: ${email}`, html: alertHtml("New email sign-up (website footer)", [["Email", email], ["Name", name]]) };
   return null;
 }
 async function notifyTeam(kind, b) {
