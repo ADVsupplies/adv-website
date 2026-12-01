@@ -93,6 +93,8 @@ IC = {
  'glove': '<path class="a-pop" d="M7 21V11l-2-3V4h3v4h2V4h3v4h2V4h3v4l-2 3v10z"/>',
  'edge': '<path class="a-grow" d="M12 21V9"/><path d="M8 21h8M6 9h12l-2-5H8z"/>',
 }
+# Homepage range cards use the real Square product photos for these ranges
+HOME_IMG = {"pebbles": ("home-pebbles.jpg", "Black Slate pebbles"), "mulch": ("home-mulch.jpg", "Redwood Mulch"), "soil": ("home-soil.jpg", "Mixed Blended Topsoil"), "sand": ("home-sand.jpg", "Yellow Brick Sand"), "toppings": ("home-toppings.jpg", "Drainage Scoria")}
 CARDS = [
  ('pebbles', 'Pebbles', 'White pebbles edging a garden bed', 'Decorative ground cover that lifts the whole front of a property.', [('house', 'Lifts the look of the front yard'), ('path', 'Paths and garden edging'), ('drop', 'Free-draining, so water gets away')]),
  ('mulch', 'Mulch', 'Black mulch spread across a garden bed', 'Suppress weeds, retain moisture, finish the look.', [('wilt', 'Blocks the light weeds need'), ('drop', 'Holds moisture in the soil'), ('leaf', 'Keeps roots cool so plants thrive')]),
@@ -111,7 +113,7 @@ def cards():
     for i, (k, name, alt, desc, uses) in enumerate(CARDS):
         lis = "".join(f'<li><span class="mc-ic"><svg viewBox="0 0 24 24" aria-hidden="true">{IC[a]}</svg></span>{t}</li>' for a, t in uses)
         out.append(f'''<article class="mc{' mc-more' if i >= 3 else ''}">
-      <div class="mc-img"><img src="/img/cat-{k}.jpg" alt="{alt}" loading="lazy" width="640" height="640"></div>
+      <div class="mc-img"><img src="/img/{HOME_IMG.get(k, ('cat-' + k + '.jpg', alt))[0]}" alt="{HOME_IMG.get(k, ('', alt))[1]}" loading="lazy" width="640" height="640"></div>
       <div class="mc-b"><h3>{name}</h3><p>{desc}</p><ul>{lis}</ul><a class="mc-btn" href="/products.html#cat-{ANCHOR[k]}">View products</a></div>
     </article>''')
     return "\n    ".join(out)
