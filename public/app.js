@@ -323,6 +323,13 @@
             '<div class="field"><label for="fPc">Postcode</label><input id="fPc" inputmode="numeric" maxlength="4" value="' + esc(a.postcode || (s2 && s2.pc) || "") + '"></div></div>';
         }
       }
+      if (!dl) {
+        var cl = co.collector || {}, other = cl.other === true;
+        f += '<div class="field"><label>Who\'s collecting?</label><div class="seg3 seg2"><button type="button" data-collect="me" aria-pressed="' + !other + '" class="' + (other ? "" : "on") + '">Me</button><button type="button" data-collect="other" aria-pressed="' + other + '" class="' + (other ? "on" : "") + '">Someone else</button></div></div>';
+        if (other) f += '<div class="row2"><div class="field"><label for="fCName">Collector\'s full name</label><input id="fCName" autocomplete="off" value="' + esc(cl.name) + '"></div>' +
+          '<div class="field"><label for="fCPhone">Collector\'s mobile</label><input id="fCPhone" type="tel" autocomplete="off" placeholder="04xx xxx xxx" value="' + esc(cl.phone) + '"></div></div>' +
+          '<div class="hint" style="margin:-6px 0 12px">We\'ll text them the order number. At the yard they give their name and order number to collect.</div>';
+      }
       f += '<div class="field"><label for="fDate">' + (dl ? "Delivery date" : "Pick-up date") + '</label><input id="fDate" type="date" min="' + dmin + '" max="' + dmax + '" value="' + esc(co.date && co.date >= dmin && !isClosed(co.date) ? co.date : "") + '"><div id="fDateErr"></div>' + (dl ? "" : '<div class="hint">Monday to Saturday. You\'ll receive a text message to confirm your pick-up time.</div>') + '</div>' +
         (dl ? timeField() : "") +
         (dl ? '<div class="field"><label>Where should we tip it?</label><div class="seg3">' + DATA.settings.tipLocations.map(function (t) { return '<button type="button" data-tip="' + esc(t) + '" aria-pressed="' + (co.tip === t) + '" class="' + (co.tip === t ? "on" : "") + '">' + esc(t) + "</button>"; }).join("") + '</div><div class="hint">Our trucks stay on the road, so we can\'t tip in backyards or on lawns past the nature strip.</div></div>' : "") +
@@ -426,6 +433,7 @@
       if (DATA.settings.addressSearch) { co.address = co.address || {}; co.address.line2 = $("#fLine2").value.trim(); }
       else co.address = { line1: $("#fLine1").value.trim(), line2: $("#fLine2").value.trim(), postcode: $("#fPc").value.trim() };
     }
+    if ($("#fCName")) { co.collector = { other: true, name: $("#fCName").value.trim(), phone: $("#fCPhone").value.trim() }; }
     co.date = $("#fDate").value; co.notes = $("#fNotes").value.trim();
     if ($("#fTime")) co.time = $("#fTime").value;
     save();
@@ -441,6 +449,10 @@
       if ((co.address.line1 || "").length < 4) return "Please enter the street address for delivery.";
       if (!/^\d{4}$/.test(co.address.postcode || "")) return "Please enter a 4-digit postcode.";
     }
+    if (co.mode !== "delivery" && co.collector && co.collector.other) {
+      if (co.collector.name.split(/\s+/).filter(Boolean).length < 2) return "Please enter the collector's first and last name.";
+      if (!/^(\+?61|0)4\d{8}$/.test(co.collector.phone.replace(/[\s()-]/g, ""))) return "Please enter the collector's Australian mobile number (04xx xxx xxx).";
+    }
     if (co.mode === "delivery" && DATA.settings.tipLocations.indexOf(co.tip) < 0) return "Please choose where to tip it: driveway, crossover or nature strip.";
     if (!co.date) return "Please choose a date.";
     if (isClosed(co.date)) return co.mode === "delivery" ? DATA.settings.sundayMessage : "Pick up is Monday to Saturday. Please choose another date.";
@@ -454,7 +466,7 @@
     btn.disabled = true; btn.textContent = "Opening secure checkout…";
     fetch("/api/checkout", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: cart, mode: co.mode, suburb: co.suburb, address: co.address, contact: co.contact, date: co.date, time: co.mode === "delivery" ? co.time : "", tip: co.tip, notes: co.notes })
+      body: JSON.stringify({ items: cart, mode: co.mode, suburb: co.suburb, address: co.address, contact: co.contact, date: co.date, time: co.mode === "delivery" ? co.time : "", tip: co.tip, notes: co.notes, collector: co.mode !== "delivery" && co.collector && co.collector.other ? { name: co.collector.name, phone: co.collector.phone } : null })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (!res.ok || !res.j.url) throw new Error(res.j.error || "Checkout failed");
@@ -597,6 +609,7 @@
     if (t.closest("#toCart")) { readForm(); step = "cart"; renderCart(); return; }
     if (t.closest("#addrChange")) { e.preventDefault(); readForm(); co.address = { line2: co.address.line2 || "" }; save(); renderCart(); return; }
     var tp = t.closest("[data-tip]"); if (tp) { readForm(); co.tip = tp.dataset.tip; save(); [].forEach.call(document.querySelectorAll("[data-tip]"), function (b) { var on = b.dataset.tip === co.tip; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
+    var ck = t.closest("[data-collect]"); if (ck) { readForm(); var cl = co.collector || {}; cl.other = ck.dataset.collect === "other"; co.collector = cl; save(); renderCart(); return; }
     var pb = t.closest("#pay"); if (pb) { pay(pb); return; }
   });
   document.addEventListener("change", function (e) {

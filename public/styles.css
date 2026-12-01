@@ -166,6 +166,7 @@ input,select,textarea{font:inherit;color:inherit}
 .seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .seg3 button{min-height:44px;border:1.5px solid #cfcac2;background:#fff;border-radius:6px;font-weight:700}
 .seg3 button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.seg3.seg2{grid-template-columns:repeat(2,1fr)}
 .sum{display:flex;justify-content:space-between;margin:4px 0;font-size:15px}
 .sum.t{font-size:20px;font-weight:700;margin-top:8px}
 .err{background:#fdecec;color:#8a1010;border-radius:6px;padding:10px 12px;font-size:14px;margin-bottom:10px}

@@ -160,6 +160,16 @@ export function buildOrder(catalog, body, now = new Date()) {
     notes = "TIP ON: " + tip.toUpperCase() + (notes ? " | " + notes : "");
   }
 
+  // Pick up by someone else: the buyer names who is collecting (name + mobile only).
+  let collector = null;
+  if (mode === "pickup" && body.collector && (body.collector.name || body.collector.phone)) {
+    const cName = String(body.collector.name || "").replace(/[|\n\r]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+    const cPhone = auPhone(body.collector.phone);
+    if (cName.split(" ").length < 2) throw new InputError("Please enter the collector's first and last name.");
+    if (!cPhone || !/^\+614\d{8}$/.test(cPhone)) throw new InputError("Please enter the collector's Australian mobile number (04xx xxx xxx).");
+    collector = { name: cName, phone: cPhone };
+  }
+
   const { lines, bulkCount, volumes, noZone } = buildLines(catalog, body.items);
   if (mode === "pickup" && volumes.reduce((x, y) => x + y, 0) >= CONFIG.minBulkForDelivery)
     throw new InputError(`Bulk orders of ${CONFIG.minBulkForDelivery} m³ or more are delivery only. Please choose delivery.`);
@@ -214,7 +224,12 @@ export function buildOrder(catalog, body, now = new Date()) {
       480
     );
   } else {
-    lines[0].note = clip(`PICK UP: ${body.date} | ${bar(display)} | ${phone} | ${bar(email)}${notes ? " | " + notes : ""}`, 480);
+    // COLLECTOR: name +614xxxxxxxx  (Make texts the staff and the collector from this)
+    if (collector) metadata.adv_collector = clip(`${collector.name} ${collector.phone}`);
+    lines[0].note = clip(
+      `PICK UP: ${body.date} | ${bar(display)} | ${phone} | ${bar(email)}${collector ? ` | COLLECTOR: ${collector.name} ${collector.phone}` : ""}${notes ? " | " + bar(notes) : ""}`,
+      480
+    );
   }
 
   const order = {
@@ -225,5 +240,5 @@ export function buildOrder(catalog, body, now = new Date()) {
     line_items: lines,
     metadata,
   };
-  return { order, ref, mode, contact: { first, last, email, phone }, address, suburb, notes };
+  return { order, ref, mode, contact: { first, last, email, phone }, address, suburb, notes, collector };
 }
