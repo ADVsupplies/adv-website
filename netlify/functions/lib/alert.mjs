@@ -18,13 +18,20 @@ export function alertHtml(title, rows, note) {
   );
 }
 
-export async function sendAlert({ kind, subject, html, text, sms = false }) {
+// rec = structured fields for the Notion Action Inbox: { name, phone, email, suburb, details, ref }
+export async function sendAlert({ kind, subject, html, text, sms = false, rec = {} }) {
   if (!HOOK) return;
   try {
     await fetch(HOOK, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind, subject: String(subject).slice(0, 200), html, text: String(text || subject).slice(0, 300), sms }),
+      body: JSON.stringify({
+        kind, subject: String(subject).slice(0, 200), html, text: String(text || subject).slice(0, 300), sms,
+        name: String(rec.name || "").slice(0, 120), phone: String(rec.phone || "").slice(0, 40), email: String(rec.email || "").slice(0, 150),
+        suburb: String(rec.suburb || "").slice(0, 80), details: String(rec.details || "").slice(0, 1900), ref: String(rec.ref || "").slice(0, 80),
+        key: kind + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        at: new Date().toISOString(),
+      }),
     });
   } catch (e) {
     console.error("alert failed", kind, e.message);

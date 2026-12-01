@@ -103,6 +103,7 @@ export async function saveLead(input, transcript = "") {
     html: alertHtml("New lead from ADV Assist (website chat)", [["Name", l.name], ["Phone", l.phone], ["Email", l.email], ["Suburb", l.suburb], ["Customer", l.customer_type], ["Summary", l.summary]]),
     text: `New ADV chat enquiry: ${l.name || "-"}, ${l.phone || l.email || "-"}${l.suburb ? ", " + l.suburb : ""}. ${String(l.summary || "").slice(0, 120)} Check sales@ email.`,
     sms: true,
+    rec: { name: l.name, phone: l.phone, email: l.email, suburb: l.suburb, details: [l.customer_type ? `Customer: ${l.customer_type}` : "", l.summary].filter(Boolean).join("\n") },
   });
   if (!out.saved.length) console.log("LEAD (not saved anywhere, set HUBSPOT_TOKEN):", JSON.stringify(l));
   out.ok = out.saved.length > 0;

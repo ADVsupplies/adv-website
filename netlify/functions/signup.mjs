@@ -95,7 +95,11 @@ export function teamAlert(kind, b) {
 }
 async function notifyTeam(kind, b) {
   const a = teamAlert(kind, b);
-  if (a) await sendAlert({ kind, ...a, text: smsText(kind, b) || a.subject, sms: kind === "trade" || kind === "quote" });
+  if (!a) return;
+  const rec = { name: clean(b.name, 100), phone: clean(b.phone || b.mobile, 40), email: clean(b.email, 150), suburb: clean(b.suburb, 80) };
+  if (kind === "trade") rec.details = [`Business: ${clean(b.business, 150)}`, `ABN: ${clean(b.abn, 20)}`, `Trade: ${clean(b.trade, 60)}`, `Suburbs: ${clean(b.suburbs, 300)}`].join("\n");
+  if (kind === "quote") rec.details = (b.mode === "pickup" ? "PICK UP\n" : "") + String(b.items || "").split(/\n/).map((i) => clean(i, 150)).filter(Boolean).slice(0, 20).join("\n");
+  await sendAlert({ kind, ...a, text: smsText(kind, b) || a.subject, sms: kind === "trade" || kind === "quote", rec });
 }
 
 export default async (req) => {
