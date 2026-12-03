@@ -149,6 +149,7 @@ export function buildCatalog({ objects, related }, counts = null) {
     if (tag === "FIXED" || tag === "TRADE") continue;
     if (tag === "ONLINE" && customBases.has(baseName(i.name))) continue;
     if (i.ecom_visibility === "HIDDEN") continue;
+    if (CONFIG.hiddenProducts.some((h) => baseName(i.name).toUpperCase().startsWith(h.toUpperCase()))) continue;
     const catNames = (i.categories || []).map((c) => cats[c.id]).filter(Boolean);
     if (catNames.some((c) => ["DELIVERY", "TRADE"].includes(c.toUpperCase()))) continue; // never sold as products online
     const category = catNames.find((c) => !hidden.has(c.toUpperCase()));
