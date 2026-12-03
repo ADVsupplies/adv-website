@@ -140,7 +140,7 @@ HOME = f'''
 
 <section class="sx-intro"><div class="sx-wrap sx-center">
   <h2 class="sx-h2">Delivered from our yard to your site</h2>
-  <p>Our six trucks run loads across Melbourne's south-east every day, from Hampton Park out to the Peninsula, Pakenham and the eastern suburbs. Every suburb has a flat rate per truck load, so you know the delivery cost before you order.</p>
+  <p>Our trucks run loads across Melbourne's south-east every day, from Hampton Park out to the Peninsula, Pakenham and the eastern suburbs. Every suburb has a flat rate per truck load, so you know the delivery cost before you order.</p>
 </div></section>
 
 <section class="sx-prods" id="products"><div class="sx-wrap">
@@ -331,7 +331,7 @@ TRADE_PAGE = f"""
     <h2>Why trade with <span>ADV</span></h2>
     <ul>
       <li><b>Trade prices</b> on mulch, pebbles, sand, toppings, compost and firewood.</li>
-      <li><b>Six trucks</b> running loads across 111 suburbs, with split trays for two materials per load.</li>
+      <li><b>Our own trucks</b> running loads across 111 suburbs, with split trays for two materials per load.</li>
       <li><b>One call for big jobs.</b> Multi-unit sites and estates booked as one order.</li>
       <li><b>Talk to the yard.</b> <a href="tel:0397996399">(03) 9799 6399</a>, 320 Hallam Rd, Hampton Park.</li>
     </ul>
@@ -391,17 +391,17 @@ STOPS = [
  ("Tipped where it's safe", "On your driveway, crossover or nature strip."),
  ("111 suburbs", "Across 10 delivery zones in Melbourne's south-east."),
  ("Everything for the job", "Soils, mulches, sands, stone, pebbles and more."),
- ("Six trucks", "On the road and open 7 days."),
+ ("On the road", "Out every day, open 7 days."),
 ]
 LZ = ' loading="lazy"'
 slides = "".join(f'<div class="fl-slide" data-i="{i}"><img src="/img/fleet/t{i+1}.jpg" alt="ADV tip truck {i+1}"{LZ if i else ""}></div>' for i in range(6))
-caps = "".join(f'<div class="fl-cap" data-i="{i}"><span class="fl-no">0{i+1}<small>/06</small></span><h2>{t}</h2><p>{d}</p></div>' for i, (t, d) in enumerate(STOPS))
+caps = "".join(f'<div class="fl-cap" data-i="{i}"><span class="fl-no">0{i+1}</span><h2>{t}</h2><p>{d}</p></div>' for i, (t, d) in enumerate(STOPS))
 dots = "".join(f'<i data-i="{i}"></i>' for i in range(6))
 cards = "".join(f'<figure class="fl-card"><img src="/img/fleet/t{i+1}.jpg" alt="ADV tip truck {i+1}" loading="lazy"><figcaption><b>Truck 0{i+1}</b><span>{STOPS[i][0]}</span></figcaption></figure>' for i in range(6))
 FLEET_PAGE = f"""
 <section class="fl-top"><div class="sx-wrap">
   <span class="fl-eye">The ADV fleet</span>
-  <h1>Six trucks.<br><span>One yard.</span></h1>
+  <h1>Our trucks.<br><span>One yard.</span></h1>
   <p>Scroll to watch the convoy roll out of Hampton Park.</p>
   <span class="fl-hint" aria-hidden="true"></span>
 </div></section>
@@ -430,7 +430,7 @@ function f(){raf=0;var r=run.getBoundingClientRect(),h=run.offsetHeight-innerHei
  if(i!==last){last=i;caps.forEach(function(c,k){c.classList.toggle('on',k===i)});dots.forEach(function(c,k){c.classList.toggle('on',k===i)});}}
 addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f();
 })();</script>"""
-page("fleet.html", "Our Trucks | The ADV Fleet | ADV Supplies", "Meet the six ADV tip trucks that deliver soil, mulch, sand and rock from our Hampton Park yard across Melbourne's south-east.", FLEET_PAGE, active="fleet", scripts='<script src="/app.js"></script>\n' + FLEET_JS)
+page("fleet.html", "Our Trucks | The ADV Fleet | ADV Supplies", "Meet the ADV tip trucks that deliver soil, mulch, sand and rock from our Hampton Park yard across Melbourne's south-east.", FLEET_PAGE, active="fleet", scripts='<script src="/app.js"></script>\n' + FLEET_JS)
 
 # ---------------- site chat (ADV Assist) on every page ----------------
 CHAT = '<script src="/chat/chat.js" defer></script>'

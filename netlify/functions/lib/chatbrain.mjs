@@ -27,7 +27,7 @@ DELIVERY
 - Only bulk products and timber sleepers are delivered. Everything else is pick up only (bags, hardware etc. can ride along with a bulk delivery).
 - Delivery is charged per truck load, by zone (zone prices below). Find the zone from the customer's suburb using the zone list below.
 - Two different bulk materials can often share one truck load (trucks have a splitter tray), e.g. 2.25 m³ + 2 m³ can be one load. Three bulk items usually means 2 delivery fees, and so on. The exact number of loads is worked out at checkout.
-- The ADV fleet: 6 trucks, carrying from 3 m³ up to 10 m³ of one material.
+- The ADV fleet carries from 3 m³ up to 10 m³ of one material per truck. Don't state how many trucks ADV has.
 - Earliest delivery is the next day; book up to ${CONFIG.maxDaysAhead} days ahead. Deliveries are Monday to Saturday; the customer picks a delivery time window at checkout: 8am-10am, 11am-1pm, or 2pm-3:30pm. The 2pm-3:30pm window is only for Zones 1 to 3; Zones 4 to 10 can choose 8am-10am or 11am-1pm. Sunday deliveries can't be booked online: call the yard on (03) 9799 6399 for availability, and a Sunday surcharge applies.
 - Trucks are insured to stay on the road, so loads are tipped ONLY on the driveway, crossover or nature strip. Never in backyards. If a customer asks to tip somewhere unsafe, it is their responsibility.
 - Suburb not in the zone list: say it may be outside the delivery area and to call ${CONFIG.phone} to arrange.
