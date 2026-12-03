@@ -403,19 +403,15 @@
 
   /* ---------- delivery date + time rules ---------- */
   function isClosed(d) { return !!d && DATA.settings.closedWeekdays.indexOf(new Date(d + "T12:00:00Z").getUTCDay()) > -1; }
-  function hhmm(m) { return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2); }
-  function timeLabel(t) { var h = +t.slice(0, 2); return (h % 12 || 12) + ":" + t.slice(3, 5) + (h < 12 ? " am" : " pm"); }
-  function deliverySlots() {
-    var s = findSuburb(co.suburb), dt = DATA.settings.deliveryTimes; if (!s || !dt) return [];
-    var r = dt.latestByZone.filter(function (x) { return s.z <= x.maxZone; })[0] || dt.latestByZone[dt.latestByZone.length - 1];
-    var toM = function (t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); }, out = [];
-    for (var m = toM(dt.first); m <= toM(r.latest); m += dt.stepMinutes) out.push(hhmm(m));
-    return out;
+  function deliveryWindows() {
+    var s = findSuburb(co.suburb), w = DATA.settings.deliveryWindows || []; if (!s) return [];
+    return w.filter(function (x) { return !x.maxZone || s.z <= x.maxZone; });
   }
+  function deliverySlots() { return deliveryWindows().map(function (x) { return x.id; }); }
   function timeField() {
     var sl = deliverySlots(); if (co.time && sl.indexOf(co.time) < 0) co.time = "";
     return '<div class="field"><label for="fTime">Delivery time</label><select id="fTime"><option value="">Choose a time</option>' +
-      sl.map(function (t) { return '<option value="' + t + '"' + (co.time === t ? " selected" : "") + ">" + timeLabel(t) + "</option>"; }).join("") +
+      deliveryWindows().map(function (w) { return '<option value="' + w.id + '"' + (co.time === w.id ? " selected" : "") + ">" + esc(w.label) + "</option>"; }).join("") +
       '</select><div class="hint">You\'ll receive a text message to confirm your time of delivery.</div></div>';
   }
   function checkDate(inp) {

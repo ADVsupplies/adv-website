@@ -40,18 +40,13 @@ export function validDate(dateStr, now = new Date()) {
 }
 
 // Delivery times offered for a zone: ["08:00", "08:30", ...] up to the zone's latest time.
-const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-const toHHMM = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+// Delivery windows offered for a zone, e.g. ["08:00-10:00", "11:00-13:00"].
 export function deliverySlots(zone) {
-  const dt = CONFIG.deliveryTimes;
-  const rule = dt.latestByZone.find((r) => zone <= r.maxZone) || dt.latestByZone[dt.latestByZone.length - 1];
-  const out = [];
-  for (let m = toMin(dt.first); m <= toMin(rule.latest); m += dt.stepMinutes) out.push(toHHMM(m));
-  return out;
+  return CONFIG.deliveryWindows.filter((w) => !w.maxZone || zone <= w.maxZone).map((w) => w.id);
 }
-export function timeLabel(t) {
-  const h = +t.slice(0, 2), m = t.slice(3, 5);
-  return (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM");
+export function timeLabel(id) {
+  const w = CONFIG.deliveryWindows.find((x) => x.id === id);
+  return w ? w.label : String(id);
 }
 
 export function auPhone(p) {
@@ -201,7 +196,7 @@ export function buildOrder(catalog, body, now = new Date()) {
     address = { line1: line2 ? `${line1}, ${line2}` : line1, suburb: suburb.s, postcode };
     const slots = deliverySlots(suburb.z);
     if (!slots.includes(String(body.time || "")))
-      throw new InputError(`Please choose a delivery time between ${timeLabel(slots[0])} and ${timeLabel(slots[slots.length - 1])} for Zone ${suburb.z}.`);
+      throw new InputError(`Please choose a delivery time: ${slots.map(timeLabel).join(", ")} for Zone ${suburb.z}.`);
     notes = "TIME: " + timeLabel(body.time) + " | " + notes;
     zoneLine = lines[lines.length - 1];
   }

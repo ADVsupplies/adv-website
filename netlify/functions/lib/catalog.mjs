@@ -225,7 +225,7 @@ export function publicCatalog(data) {
       firstDayOffset: CONFIG.firstDayOffset,
       maxDaysAhead: CONFIG.maxDaysAhead,
       closedWeekdays: CONFIG.closedWeekdays,
-      deliveryTimes: CONFIG.deliveryTimes,
+      deliveryWindows: CONFIG.deliveryWindows,
       sundayMessage: CONFIG.sundayMessage,
       addressSearch: placesEnabled(),
     },

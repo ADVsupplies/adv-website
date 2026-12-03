@@ -38,14 +38,12 @@ export const CONFIG = {
   maxDaysAhead: 30,
   closedWeekdays: [0],     // 0 = Sunday
   // Delivery times customers can pick (Mon-Sat). Latest time depends on the zone.
-  deliveryTimes: {
-    first: "08:00",        // earliest delivery time offered
-    stepMinutes: 30,
-    latestByZone: [        // first rule whose maxZone >= the zone wins
-      { maxZone: 3, latest: "15:30" },
-      { maxZone: 10, latest: "14:30" },
-    ],
-  },
+  // Delivery time windows customers pick from (Mon-Sat). maxZone limits a window to zones up to that number.
+  deliveryWindows: [
+    { id: "08:00-10:00", label: "8am - 10am" },
+    { id: "11:00-13:00", label: "11am - 1pm" },
+    { id: "14:00-15:30", label: "2pm - 3:30pm", maxZone: 3 },
+  ],
   sundayMessage: "Sunday deliveries: please call the yard on (03) 9799 6399 for availability. A Sunday surcharge applies.",
   deliverHour: 12,         // midday Melbourne = same calendar date in UTC, so Make/Detrack never shift the day
   timeZone: "Australia/Melbourne",
