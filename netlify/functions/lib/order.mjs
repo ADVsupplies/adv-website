@@ -76,7 +76,7 @@ export function buildLines(catalog, items) {
       if (q > CONFIG.bulkMaxPerProduct)
         throw new InputError(`${p.name}: for 10 m³ or more please call us on ${CONFIG.phone}.`);
       if (p.stock != null && q > p.stock)
-        throw new InputError(p.stock < step ? `${p.name} is out of stock. Please call ${CONFIG.phone}.` : `${p.name}: only ${p.stock} m³ in stock.`);
+        throw new InputError(p.stock < step ? `${p.name} is sold out. Please call ${CONFIG.phone}.` : `${p.name}: only ${p.stock} m³ in stock.`);
       bulkCount++;
       volumes.push(q);
       const fx = p._fixed && p._fixed[q];
@@ -97,7 +97,7 @@ export function buildLines(catalog, items) {
       const q = Math.floor(+it.qty);
       if (!(q >= 1 && q <= 999)) throw new InputError(`${p.name}: quantity must be between 1 and 999.`);
       if (v.stock != null && q > v.stock)
-        throw new InputError(v.stock === 0 ? `${p.name} is out of stock. Please call ${CONFIG.phone}.` : `${p.name}: only ${v.stock} in stock.`);
+        throw new InputError(v.stock === 0 ? `${p.name} is sold out. Please call ${CONFIG.phone}.` : `${p.name}: only ${v.stock} in stock.`);
       lines.push({ catalog_object_id: v.id, quantity: String(q) });
     }
   }

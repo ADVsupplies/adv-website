@@ -186,6 +186,11 @@ export function buildCatalog({ objects, related }, counts = null) {
       p.price = Math.min(...p.variations.map((v) => v.price));
       p.out = p.variations.every((v) => v.stock === 0);
     }
+    if (CONFIG.soldOutProducts.some((h) => base.toUpperCase().startsWith(h.toUpperCase()))) {
+      p.out = true;
+      if (isBulk) p.stock = 0;
+      else p.variations.forEach((v) => (v.stock = 0));
+    }
     p.deliver =
       isBulk ||
       CONFIG.deliverNonBulk.some(
