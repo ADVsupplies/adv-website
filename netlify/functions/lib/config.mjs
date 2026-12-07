@@ -8,6 +8,8 @@ export const CONFIG = {
   hiddenCategories: ["DELIVERY", "TRADE", "FIXED PRICES", "CUSTOM m3"],
   // Products kept off the public site (they stay in Square for trade / POS). Matched on the name without the (CUSTOM)/(ONLINE) tag.
   hiddenProducts: ["SANDY LOAM", "BUDGET TOPSOIL", "BAIRNSDALE TOPPINGS"],
+  // Products shown with a "Sold out" label that can't be ordered online. Matched like hiddenProducts.
+  soldOutProducts: ["ICE 20MM PEBBLE"],
 
   // Stock check is OFF (Square counts are not reliable). Set true to block items Square shows at zero.
   enforceStock: false,

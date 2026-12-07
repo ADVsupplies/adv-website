@@ -154,7 +154,7 @@
     var shown = list.slice(0, S.shown);
     $("#grid").innerHTML = shown.length ? shown.map(function (p) {
       var img = p.image ? '<div class="p-img" style="background-image:url(\'' + esc(pimg(p.image, 480)) + '\')">' : '<div class="p-img none">ADV';
-      return '<button class="p" data-id="' + p.id + '">' + img + (p.out ? '<span class="p-tag out">Out of stock</span>' : p.bulk ? '<span class="p-tag">Bulk m³</span>' : !p.deliver ? '<span class="p-tag out">Pick up only</span>' : "") + "</div>" +
+      return '<button class="p" data-id="' + p.id + '">' + img + (p.out ? '<span class="p-tag out">Sold out</span>' : p.bulk ? '<span class="p-tag">Bulk m³</span>' : !p.deliver ? '<span class="p-tag out">Pick up only</span>' : "") + "</div>" +
         '<div class="p-b"><div class="p-cat">' + esc(niceCat(p.category)) + '</div><div class="p-n">' + esc(p.name) + "</div>" +
         '<div class="p-pr">' + (p.bulk ? money(p.price) + " <small>per m³</small>" : (p.variations.length > 1 ? "<small>from</small> " : "") + money(p.price)) + "</div></div></button>";
     }).join("") : '<div class="empty">No products match that search.</div>';
@@ -214,7 +214,7 @@
     $("#mTotal").textContent = money2(t);
     var none = maxQty(p, M.variationId) <= 0;
     $("#mAdd").disabled = none;
-    $("#mAdd").textContent = none ? "Out of stock — call (03) 9799 6399" : "Add to cart";
+    $("#mAdd").textContent = none ? "Sold out — call (03) 9799 6399" : "Add to cart";
   }
   function calc() {
     var L = parseFloat($("#cL").value), W = parseFloat($("#cW").value), D = parseFloat($("#cD").value);
@@ -518,7 +518,7 @@
   }
   function pcard(p, cat) {
     var img = p.image ? pimg(p.image, 480) : cat.img;
-    var tag = p.out ? '<span class="pc-tag out">Out of stock</span>' : !p.deliver ? '<span class="pc-tag pk">Pick up</span>' : "";
+    var tag = p.out ? '<span class="pc-tag out">Sold out</span>' : !p.deliver ? '<span class="pc-tag pk">Pick up</span>' : "";
     var unit = p.bulk ? "per m³" : (p.variations && p.variations.length > 1 ? "from" : "each");
     return '<button type="button" class="pcard" data-id="' + p.id + '"><span class="pc-img"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : "") + ">" + tag + '</span><span class="pc-b"><span class="pc-n">' + esc(p.name) + '</span><span class="pc-row"><span class="pc-pr"><b>' + money(p.price) + "</b><span>" + unit + '</span></span><span class="pc-v">View</span></span></span></button>';
   }
