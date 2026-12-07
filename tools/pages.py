@@ -28,7 +28,7 @@ def header(active="", roll=False, cart=True):
     nav = "".join(f'<a href="{h}"' + (' aria-current="page"' if k == active else "") + f'>{t}</a>' for h, t, k in links)
     cartbtn = f'<button class="sh-cart" id="cartBtn" type="button" aria-label="Open cart">{CART_SVG}<b id="cartCount">0</b></button>' if cart else f'<a class="sh-cart" href="/products.html" aria-label="Shop products">{CART_SVG}</a>'
     return f'''<header class="sh{' roll' if roll else ''}"><div class="sh-in">
-  <a class="sh-logo" href="/" aria-label="ADV Supplies home"><span class="sh-curtain" aria-hidden="true"></span><img src="/adv-logo.png" alt="" width="56" height="56"><span class="sh-word">ADV</span></a>
+  <a class="sh-logo" href="/" aria-label="ADV Supplies home"><span class="sh-curtain" aria-hidden="true"></span><img src="/adv-logo.png" alt="" width="56" height="56"><span class="sh-word">ADV Supplies</span></a>
   <nav class="sh-nav" aria-label="Main">{nav}</nav>
   <div class="sh-act"><a class="sh-call" href="tel:0397996399">Call us</a>{cartbtn}</div>
 </div></header>
