@@ -27,20 +27,23 @@ export const CONFIG = {
   ],
   // Listings with no price or cart: they show a "Contact us for a quote" form instead.
   // image: a full URL or a /img/... path; leave null to show the "photo coming soon" tile.
+  // exampleImage: true labels the photo "Example photo" and tells customers to call the yard to confirm.
   quoteProducts: [
     {
       id: "quote-formboss-edging",
       name: "FormBoss Garden Edging",
       category: "ACCESSORIES",
       desc: "FormBoss steel garden edging for clean, long-lasting garden bed and path borders. Tell us the lengths, heights and finish you're after and we'll send you a quote.",
-      image: null,
+      image: null, // send one example photo, saved as /img/quote-formboss.jpg
+      exampleImage: true,
     },
     {
       id: "quote-water-tanks",
       name: "Water Tanks",
       category: "WATER TANK",
       desc: "Slimline, super slim, low line, squat and round poly water tanks from 1,000 to 5,000 litres, in a range of colours. Contact the shop to talk through sizes, options and pricing.",
-      image: null,
+      image: null, // send one example photo, saved as /img/quote-water-tanks.jpg
+      exampleImage: true,
     },
   ],
   // Products shown with a "Sold out" label that can't be ordered online. Matched like hiddenProducts.

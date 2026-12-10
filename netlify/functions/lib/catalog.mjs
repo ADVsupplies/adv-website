@@ -210,6 +210,7 @@ export function buildCatalog({ objects, related }, counts = null) {
       category: q.category,
       bulk: false,
       quote: true,
+      exampleImage: !!q.exampleImage,
       price: null,
       variations: [],
       out: false,

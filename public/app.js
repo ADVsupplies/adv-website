@@ -213,8 +213,9 @@
     $("#mCat").textContent = niceCat(p.category);
     $("#mName").textContent = p.name;
     $("#mPrice").innerHTML = "Contact us for a quote";
-    $("#mDesc").textContent = p.desc || "";
-    $("#mDesc").style.display = p.desc ? "" : "none";
+    if (p.exampleImage) $("#mImg").insertAdjacentHTML("beforeend", p.image ? '<span class="ex-tag">Example photo</span>' : "");
+    $("#mDesc").textContent = (p.desc || "") + (p.exampleImage ? (p.desc ? " " : "") + "Photos are an example only. Please call the yard on (03) 9799 6399 and speak to our staff to confirm sizes, options and availability." : "");
+    $("#mDesc").style.display = $("#mDesc").textContent ? "" : "none";
     $("#mTotal").parentNode.style.display = "none"; $("#mAdd").style.display = "none";
     $("#mOpts").innerHTML = '<form class="qform" id="qForm" novalidate>' +
       '<div class="row2"><div class="field"><label for="qName">Name</label><input id="qName" name="name" autocomplete="name"></div>' +
@@ -565,7 +566,7 @@
   }
   function pcard(p, cat) {
     var img = p.image ? pimg(p.image, 480) : "";
-    var tag = p.quote ? "" : p.out ? '<span class="pc-tag out">Sold out</span>' : !p.deliver ? '<span class="pc-tag pk">Pick up</span>' : "";
+    var tag = p.quote ? (p.exampleImage && img ? '<span class="pc-tag">Example photo</span>' : "") : p.out ? '<span class="pc-tag out">Sold out</span>' : !p.deliver ? '<span class="pc-tag pk">Pick up</span>' : "";
     var unit = p.bulk ? "per m³" : (p.variations && p.variations.length > 1 ? "from" : "each");
     var price = p.quote ? '<span class="pc-pr pc-q"><b>Contact us for a quote</b></span>' : '<span class="pc-pr"><b>' + money(p.price) + "</b><span>" + unit + "</span></span>";
     return '<button type="button" class="pcard" data-id="' + p.id + '"><span class="pc-img' + (img ? "" : " none") + '"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : "") + ">" + (img ? "" : NOPHOTO) + tag + '</span><span class="pc-b"><span class="pc-n">' + esc(p.name) + '</span><span class="pc-row">' + price + '<span class="pc-v">' + (p.quote ? "Ask" : "View") + "</span></span></span></button>";
