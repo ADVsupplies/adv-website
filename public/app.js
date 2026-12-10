@@ -154,9 +154,9 @@
     var shown = list.slice(0, S.shown);
     $("#grid").innerHTML = shown.length ? shown.map(function (p) {
       var img = p.image ? '<div class="p-img" style="background-image:url(\'' + esc(pimg(p.image, 480)) + '\')">' : '<div class="p-img none">ADV';
-      return '<button class="p" data-id="' + p.id + '">' + img + (p.out ? '<span class="p-tag out">Sold out</span>' : p.bulk ? '<span class="p-tag">Bulk m³</span>' : !p.deliver ? '<span class="p-tag out">Pick up only</span>' : "") + "</div>" +
+      return '<button class="p" data-id="' + p.id + '">' + img + (p.quote ? '<span class="p-tag">Quote</span>' : p.out ? '<span class="p-tag out">Sold out</span>' : p.bulk ? '<span class="p-tag">Bulk m³</span>' : !p.deliver ? '<span class="p-tag out">Pick up only</span>' : "") + "</div>" +
         '<div class="p-b"><div class="p-cat">' + esc(niceCat(p.category)) + '</div><div class="p-n">' + esc(p.name) + "</div>" +
-        '<div class="p-pr">' + (p.bulk ? money(p.price) + " <small>per m³</small>" : (p.variations.length > 1 ? "<small>from</small> " : "") + money(p.price)) + "</div></div></button>";
+        '<div class="p-pr">' + (p.quote ? "<small>Contact us for a quote</small>" : p.bulk ? money(p.price) + " <small>per m³</small>" : (p.variations.length > 1 ? "<small>from</small> " : "") + money(p.price)) + "</div></div></button>";
     }).join("") : '<div class="empty">No products match that search.</div>';
     $("#moreBtn").hidden = list.length <= S.shown;
   }
@@ -168,9 +168,11 @@
   var M = { p: null, qty: 1, variationId: null };
   function openProduct(id) {
     var p = BYID[id]; if (!p) return;
+    if (p.quote) return openQuote(p);
+    $("#mTotal").parentNode.style.display = ""; $("#mAdd").style.display = "";
     var firstIn = p.bulk ? null : (p.variations.filter(function (v) { return v.stock !== 0; })[0] || p.variations[0]);
     M = { p: p, qty: 1, variationId: p.bulk ? null : firstIn.id };
-    $("#mImg").style.backgroundImage = p.image ? "url('" + pimg(p.image, 900) + "')" : "none";
+    setModalImg(p);
     $("#mCat").textContent = niceCat(p.category);
     $("#mName").textContent = p.name;
     $("#mPrice").innerHTML = p.bulk ? money2(p.price) + " <small>per m³</small>" : (p.variations.length > 1 ? "<small>from</small> " : "") + money2(p.price);
@@ -194,6 +196,49 @@
     if (isPaver(p)) h += PAVER_NOTE;
     $("#mOpts").innerHTML = h;
     updModal();
+    $("#modal").hidden = false; document.body.style.overflow = "hidden";
+  }
+  // No real photo: show a plain "photo coming soon" panel, never a stock image.
+  function setModalImg(p) {
+    var mi = $("#mImg");
+    mi.style.backgroundImage = p.image ? "url('" + pimg(p.image, 900) + "')" : "none";
+    mi.className = "m-img" + (p.image ? "" : " none");
+    mi.innerHTML = p.image ? "" : NOPHOTO;
+  }
+  var NOPHOTO = '<span class="nophoto"><b>ADV</b><small>Photo coming soon</small></span>';
+  // "Contact us for a quote" listings (FormBoss edging, water tanks): no price or cart, just a quote request.
+  function openQuote(p) {
+    M = { p: p, qty: 1, variationId: null };
+    setModalImg(p);
+    $("#mCat").textContent = niceCat(p.category);
+    $("#mName").textContent = p.name;
+    $("#mPrice").innerHTML = "Contact us for a quote";
+    $("#mDesc").textContent = p.desc || "";
+    $("#mDesc").style.display = p.desc ? "" : "none";
+    $("#mTotal").parentNode.style.display = "none"; $("#mAdd").style.display = "none";
+    $("#mOpts").innerHTML = '<form class="qform" id="qForm" novalidate>' +
+      '<div class="row2"><div class="field"><label for="qName">Name</label><input id="qName" name="name" autocomplete="name"></div>' +
+      '<div class="field"><label for="qPhone">Mobile</label><input id="qPhone" name="phone" type="tel" autocomplete="tel" placeholder="04xx xxx xxx"></div></div>' +
+      '<div class="field"><label for="qEmail">Email</label><input id="qEmail" name="email" type="email" autocomplete="email"></div>' +
+      '<div class="field"><label for="qMsg">What do you need? (optional)</label><textarea id="qMsg" name="msg" rows="2" maxlength="400" placeholder="e.g. sizes, colours, lengths, suburb"></textarea></div>' +
+      '<input name="company_website" tabindex="-1" autocomplete="off" hidden>' +
+      '<p class="qmsg" id="qErr" hidden></p>' +
+      '<button class="btn block" type="submit" id="qSend">Contact us for a quote</button>' +
+      '<div class="hint">Or call the shop on <a href="tel:0397996399">(03) 9799 6399</a>.</div></form>';
+    $("#qForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target, btn = $("#qSend"), err = $("#qErr");
+      var item = p.name + (f.msg.value.trim() ? ": " + f.msg.value.trim() : "");
+      var d = { kind: "quote", name: f.name.value, email: f.email.value, phone: f.phone.value, suburb: co.suburb || "", mode: "", items: item, page: location.pathname, company_website: f.company_website.value };
+      err.hidden = true; btn.disabled = true; btn.textContent = "Sending…";
+      fetch("/api/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (r) {
+          if (!r.ok) throw new Error(r.j && r.j.error || "Something went wrong.");
+          $("#mOpts").innerHTML = '<div class="qdone"><b>Thanks, we\'ve got it.</b> The team will be in touch about ' + esc(p.name) + ' within one business day.</div>';
+        })
+        .catch(function (x) { err.hidden = false; err.textContent = (x.message || "Something went wrong.") + " You can also call (03) 9799 6399."; btn.disabled = false; btn.textContent = "Contact us for a quote"; });
+    });
     $("#modal").hidden = false; document.body.style.overflow = "hidden";
   }
   function maxQty(p, vid) {
@@ -513,14 +558,17 @@
     var list = CATCFG.filter(function (c) { return DATA.categories.indexOf(c[0]) > -1; });
     DATA.categories.forEach(function (c) { if (known.indexOf(c) < 0) list.push([c, niceCat(c), "", ""]); });
     return list.map(function (c, i) {
-      return { key: c[0], name: c[1], tag: c[2], img: c[3] ? "/img/cat-" + c[3] + ".jpg" : "", id: "cat-" + slug(c[1]), bg: "#F2F2F2", dark: false, redHead: true };
+      // Lead image = a real product photo from that category (never a stock/placeholder image).
+      var lead = DATA.products.filter(function (p) { return p.category === c[0] && p.image && !/\btrade\b/i.test(p.name); })[0];
+      return { key: c[0], name: c[1], tag: c[2], img: lead ? pimg(lead.image, 480) : "", id: "cat-" + slug(c[1]), bg: "#F2F2F2", dark: false, redHead: true };
     });
   }
   function pcard(p, cat) {
-    var img = p.image ? pimg(p.image, 480) : cat.img;
-    var tag = p.out ? '<span class="pc-tag out">Sold out</span>' : !p.deliver ? '<span class="pc-tag pk">Pick up</span>' : "";
+    var img = p.image ? pimg(p.image, 480) : "";
+    var tag = p.quote ? "" : p.out ? '<span class="pc-tag out">Sold out</span>' : !p.deliver ? '<span class="pc-tag pk">Pick up</span>' : "";
     var unit = p.bulk ? "per m³" : (p.variations && p.variations.length > 1 ? "from" : "each");
-    return '<button type="button" class="pcard" data-id="' + p.id + '"><span class="pc-img"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : "") + ">" + tag + '</span><span class="pc-b"><span class="pc-n">' + esc(p.name) + '</span><span class="pc-row"><span class="pc-pr"><b>' + money(p.price) + "</b><span>" + unit + '</span></span><span class="pc-v">View</span></span></span></button>';
+    var price = p.quote ? '<span class="pc-pr pc-q"><b>Contact us for a quote</b></span>' : '<span class="pc-pr"><b>' + money(p.price) + "</b><span>" + unit + "</span></span>";
+    return '<button type="button" class="pcard" data-id="' + p.id + '"><span class="pc-img' + (img ? "" : " none") + '"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : "") + ">" + (img ? "" : NOPHOTO) + tag + '</span><span class="pc-b"><span class="pc-n">' + esc(p.name) + '</span><span class="pc-row">' + price + '<span class="pc-v">' + (p.quote ? "Ask" : "View") + "</span></span></span></button>";
   }
   function renderSections() {
     var box = $("#psSections"); if (!box || !DATA) return;
@@ -529,6 +577,10 @@
     if (chips && !chips.innerHTML) chips.innerHTML = cats.map(function (c) { return '<a href="#' + c.id + '" style="background:#C80000;color:#fff">' + esc(c.name) + "</a>"; }).join("");
     cats.forEach(function (c) {
       var all = DATA.products.filter(function (p) { return p.category === c.key && !/\btrade\b/i.test(p.name) && (!q || p.name.toLowerCase().indexOf(q) > -1); });
+      // Products with a real photo first, so a category never leads with a "photo coming soon" tile.
+      // Quote listings (e.g. FormBoss edging) sit right after the lead photo so they're not buried.
+      var withPic = all.filter(function (p) { return p.image && !p.quote; }), quotes = all.filter(function (p) { return p.quote; });
+      all = withPic.slice(0, 1).concat(quotes, withPic.slice(1), all.filter(function (p) { return !p.image && !p.quote; }));
       if (!all.length) return; any = true;
       var open = !!PS.open[c.key] || !!q, shown = open ? all : all.slice(0, SHOW);
       var fg = c.dark ? "#fff" : "#1A1A1A", sub = c.dark ? "rgba(255,255,255,.88)" : "#3A3A3A";

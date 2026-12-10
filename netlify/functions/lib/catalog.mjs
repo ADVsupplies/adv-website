@@ -118,6 +118,8 @@ export function buildCatalog({ objects, related }, counts = null) {
       .filter((v) => !v.is_deleted && atLocation(v))
       .map((v) => ({ id: v.id, d: v.item_variation_data || {} }))
       .filter((v) => v.d.sellable !== false && v.d.pricing_type === "FIXED_PRICING" && v.d.price_money?.amount > 0);
+  // Trade-price variations (e.g. "TRADE" on GP Cement) are for approved trade accounts only, never the public site.
+  const isTradeVariation = (v) => /\btrade\b/i.test(v.d.name || "");
 
   // Delivery zone items
   for (const o of live) {
@@ -154,7 +156,7 @@ export function buildCatalog({ objects, related }, counts = null) {
     if (catNames.some((c) => ["DELIVERY", "TRADE"].includes(c.toUpperCase()))) continue; // never sold as products online
     const category = catNames.find((c) => !hidden.has(c.toUpperCase()));
     if (!category) continue;
-    const vars = sellableVariations(o);
+    const vars = sellableVariations(o).filter((v) => !isTradeVariation(v));
     if (!vars.length) continue;
 
     const base = baseName(i.name);
@@ -197,6 +199,22 @@ export function buildCatalog({ objects, related }, counts = null) {
         (r) => category.toUpperCase() === r.category && base.includes(r.nameIncludes)
       );
     products.push(p);
+  }
+  // "Contact us for a quote" listings: no price, can't be added to the cart.
+  for (const q of CONFIG.quoteProducts || []) {
+    products.push({
+      id: q.id,
+      name: q.name,
+      desc: q.desc || "",
+      image: q.image || null,
+      category: q.category,
+      bulk: false,
+      quote: true,
+      price: null,
+      variations: [],
+      out: false,
+      deliver: false,
+    });
   }
   products.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
 

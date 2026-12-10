@@ -5,9 +5,44 @@ export const CONFIG = {
   email: "sales@advsupplies.com.au",
 
   // Square categories that are internal groupings, not shop departments
-  hiddenCategories: ["DELIVERY", "TRADE", "FIXED PRICES", "CUSTOM m3"],
-  // Products kept off the public site (they stay in Square for trade / POS). Matched on the name without the (CUSTOM)/(ONLINE) tag.
-  hiddenProducts: ["SANDY LOAM", "BUDGET TOPSOIL", "BAIRNSDALE TOPPINGS"],
+  // WATER TANK: the separate tank items are replaced by one "Contact us for a quote" listing (see quoteProducts).
+  hiddenCategories: ["DELIVERY", "TRADE", "FIXED PRICES", "CUSTOM m3", "WATER TANK"],
+  // Products kept off the public site (they stay in Square for trade / POS). Matched on the start of the
+  // name without the (CUSTOM)/(ONLINE) tag, so "GRANETIC SAND" hides the bulk and the bagged version.
+  hiddenProducts: [
+    "SANDY LOAM", "BUDGET TOPSOIL", "BAIRNSDALE TOPPINGS",
+    // Benjamin's amendments, Dec 2026: removed from the website
+    "BLACK & GREY PEBBLES 20-60MM 20KG BAG", // wrong image
+    "BRIGHTONLITE CEMENT",
+    "ENRICHED PLANTING MIX",
+    "FLAT RIVER 20-40MM 20KG BAG", "FLAT RIVER OVERSIZE 20KG BAG",
+    "GEELONG GREY (OVERSIZE) 20KG BAG", "GEELONG GREY 7MM 20KG BAG",
+    "GRANETIC SAND",
+    "ICE 50MM PEBBLE", "ICE PEBBLE 50MM",
+    // Not sold in bags: bagged listing removed, bulk listing kept
+    "LILYCAN TOPPINGS 20KG BAG", "LUNA PEBBLES 20-40MM 20KG BAG", "NOVA 10-20MM 20KG BAG",
+    "OCEAN PEARL 14MM 20KG BAG", "OCEAN PEARL 20MM 20KG BAG", "TUSCAN TOPPINGS 20KG BAG",
+    // Duplicate of "Ironbark Firewood 15kg Bag"
+    "IRON BARK FIREWOOD (15KG BAG)",
+  ],
+  // Listings with no price or cart: they show a "Contact us for a quote" form instead.
+  // image: a full URL or a /img/... path; leave null to show the "photo coming soon" tile.
+  quoteProducts: [
+    {
+      id: "quote-formboss-edging",
+      name: "FormBoss Garden Edging",
+      category: "ACCESSORIES",
+      desc: "FormBoss steel garden edging for clean, long-lasting garden bed and path borders. Tell us the lengths, heights and finish you're after and we'll send you a quote.",
+      image: null,
+    },
+    {
+      id: "quote-water-tanks",
+      name: "Water Tanks",
+      category: "WATER TANK",
+      desc: "Slimline, super slim, low line, squat and round poly water tanks from 1,000 to 5,000 litres, in a range of colours. Contact the shop to talk through sizes, options and pricing.",
+      image: null,
+    },
+  ],
   // Products shown with a "Sold out" label that can't be ordered online. Matched like hiddenProducts.
   soldOutProducts: ["ICE 20MM PEBBLE"],
 

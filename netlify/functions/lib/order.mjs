@@ -68,6 +68,7 @@ export function buildLines(catalog, items) {
   for (const it of items) {
     const p = byId[it.id];
     if (!p) throw new InputError("One of the products in your cart is no longer available. Please refresh the page.");
+    if (p.quote) throw new InputError(`${p.name} is priced on request. Please call ${CONFIG.phone} or send us a quote request.`);
     if (p.bulk) {
       const q = round2(+it.qty);
       const step = CONFIG.bulkStep;
