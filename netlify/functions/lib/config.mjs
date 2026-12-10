@@ -24,6 +24,10 @@ export const CONFIG = {
     "OCEAN PEARL 14MM 20KG BAG", "OCEAN PEARL 20MM 20KG BAG", "TUSCAN TOPPINGS 20KG BAG",
     // Ironbark firewood bags: both listings removed (Dec 2026)
     "IRON BARK FIREWOOD (15KG BAG)", "IRONBARK FIREWOOD",
+    // No photo and not worth photographing (owner's call, 11 Dec 2026)
+    "CYCLONE HAND GARDEN TOOLS-ASSORTED", "CYCLONE HEDGE SHEARS 510MM", "CYCLONE QUICK RELEASE PRUNER-200MM",
+    "MIXED FIREWOOD", "CRACK FIX 4.5KG", "CRETEFIX 5KG", "CRETEFIX 10KG", "DIZOLVA WB 5LT",
+    "ECO-ETECH WB 10LT", "ECO-ETECH WB 20L", "PINK GRANITE", "RUBBLE",
   ],
   // Listings with no price or cart: they show a "Contact us for a quote" form instead.
   // image: a full URL or a /img/... path; leave null to show the "photo coming soon" tile.
