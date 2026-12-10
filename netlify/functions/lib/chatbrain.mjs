@@ -60,7 +60,7 @@ function zoneBlock(zones) {
 function productBlock(products) {
   return products
     .map((p) => {
-      const price = p.bulk ? `${money(p.price)}/m³` : `from ${money(p.price)}`;
+      const price = p.quote ? "no set price: contact us for a quote" : p.bulk ? `${money(p.price)}/m³` : `from ${money(p.price)}`;
       const desc = (p.desc || "").replace(/\s+/g, " ").slice(0, 140);
       return `- ${p.name} | ${p.category} | ${price} | ${p.deliver ? "delivered" : "pick up only"}${desc ? " | " + desc : ""}`;
     })
