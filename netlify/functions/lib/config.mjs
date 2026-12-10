@@ -22,8 +22,8 @@ export const CONFIG = {
     // Not sold in bags: bagged listing removed, bulk listing kept
     "LILYCAN TOPPINGS 20KG BAG", "LUNA PEBBLES 20-40MM 20KG BAG", "NOVA 10-20MM 20KG BAG",
     "OCEAN PEARL 14MM 20KG BAG", "OCEAN PEARL 20MM 20KG BAG", "TUSCAN TOPPINGS 20KG BAG",
-    // Duplicate of "Ironbark Firewood 15kg Bag"
-    "IRON BARK FIREWOOD (15KG BAG)",
+    // Ironbark firewood bags: both listings removed (Dec 2026)
+    "IRON BARK FIREWOOD (15KG BAG)", "IRONBARK FIREWOOD",
   ],
   // Listings with no price or cart: they show a "Contact us for a quote" form instead.
   // image: a full URL or a /img/... path; leave null to show the "photo coming soon" tile.
