@@ -36,13 +36,35 @@ export function validDate(dateStr, now = new Date()) {
   const day = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000;
   const diff = day(dateStr) - day(today);
   const wd = new Date(day(dateStr) * 86400000).getUTCDay();
-  return diff >= CONFIG.firstDayOffset && diff <= CONFIG.maxDaysAhead && !CONFIG.closedWeekdays.includes(wd);
+  return diff >= CONFIG.firstDayOffset && diff <= CONFIG.maxDaysAhead && !CONFIG.closedWeekdays.includes(wd) && !holidayClosed(dateStr);
+}
+
+// Public holidays / special trading days (CONFIG.specialDays).
+export function specialDay(dateStr) {
+  return (CONFIG.specialDays || []).find((d) => d.date === dateStr) || null;
+}
+export function holidayClosed(dateStr) {
+  const d = specialDay(dateStr);
+  return !!(d && d.closed);
+}
+export function prettyDate(dateStr) {
+  const d = new Date(dateStr + "T12:00:00Z");
+  return d.toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+}
+export function holidayMessage(dateStr) {
+  const d = specialDay(dateStr);
+  return d && d.closed ? `We're closed on ${d.name} (${prettyDate(dateStr)}). Please choose another date.` : "";
 }
 
 // Delivery times offered for a zone: ["08:00", "08:30", ...] up to the zone's latest time.
 // Delivery windows offered for a zone, e.g. ["08:00-10:00", "11:00-13:00"].
-export function deliverySlots(zone) {
-  return CONFIG.deliveryWindows.filter((w) => !w.maxZone || zone <= w.maxZone).map((w) => w.id);
+export function deliverySlots(zone, dateStr) {
+  const day = dateStr ? specialDay(dateStr) : null;
+  if (day && day.closed) return [];
+  return CONFIG.deliveryWindows
+    .filter((w) => !w.maxZone || zone <= w.maxZone)
+    .filter((w) => !day || !day.windows || day.windows.includes(w.id))
+    .map((w) => w.id);
 }
 export function timeLabel(id) {
   const w = CONFIG.deliveryWindows.find((x) => x.id === id);
@@ -148,6 +170,7 @@ export function buildOrder(catalog, body, now = new Date()) {
   if (!phone) throw new InputError("Please enter a valid Australian phone number.");
   if (/^\d{4}-\d{2}-\d{2}$/.test(body.date || "") && CONFIG.closedWeekdays.includes(new Date(body.date + "T12:00:00Z").getUTCDay()))
     throw new InputError(mode === "delivery" ? CONFIG.sundayMessage : "Pick up is Monday to Saturday. Please choose another date.");
+  if (holidayClosed(body.date)) throw new InputError(holidayMessage(body.date));
   if (!validDate(body.date, now)) throw new InputError("Please choose a valid date (Monday to Saturday, from tomorrow).");
   let notes = String(body.notes || "").trim().slice(0, 400);
   if (mode === "delivery") {
@@ -195,9 +218,12 @@ export function buildOrder(catalog, body, now = new Date()) {
       throw new InputError(`That order needs more than ${CONFIG.maxLoads} truck loads. Please call ${CONFIG.phone} and we'll organise it.`);
     lines.push({ catalog_object_id: zone.variationId, quantity: String(loads) });
     address = { line1: line2 ? `${line1}, ${line2}` : line1, suburb: suburb.s, postcode };
-    const slots = deliverySlots(suburb.z);
+    const slots = deliverySlots(suburb.z, body.date);
+    const day = specialDay(body.date);
     if (!slots.includes(String(body.time || "")))
-      throw new InputError(`Please choose a delivery time: ${slots.map(timeLabel).join(", ")} for Zone ${suburb.z}.`);
+      throw new InputError(day && day.hours
+        ? `${day.name} (${prettyDate(body.date)}) has shorter hours. Please choose a delivery time: ${slots.map(timeLabel).join(", ")}.`
+        : `Please choose a delivery time: ${slots.map(timeLabel).join(", ")} for Zone ${suburb.z}.`);
     notes = "TIME: " + timeLabel(body.time) + " | " + notes;
     zoneLine = lines[lines.length - 1];
   }

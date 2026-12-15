@@ -67,12 +67,24 @@ function productBlock(products) {
     .join("\n");
 }
 
+// Holiday trading hours that haven't passed yet (Melbourne time), for the chat helper.
+function holidayBlock(now = new Date()) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const days = (CONFIG.specialDays || []).filter((d) => d.date >= today);
+  if (!days.length) return "";
+  const fmt = (s) => new Date(s + "T12:00:00Z").toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return "HOLIDAY TRADING HOURS (these override the normal hours on these dates; all other days are normal hours)\n" +
+    days.map((d) => `- ${fmt(d.date)} (${d.name}): ${d.closed ? "CLOSED, no deliveries or pick ups" : `open ${d.hours}`}`).join("\n") +
+    "\nToday's date in Melbourne is " + fmt(today) + ".";
+}
+
 export function systemPrompt(catalog) {
   const live = catalog
     ? `LIVE PRODUCTS (retail prices inc. GST)\n${productBlock(catalog.products)}\n\nDELIVERY ZONES (by suburb)\n${zoneBlock(catalog.zones)}`
     : `LIVE PRODUCTS: the product list is unavailable right now. Send customers to the Products page or the phone for prices.\n\nDELIVERY ZONES (by suburb, prices unavailable right now)\n${zoneBlock({})}`;
   return [
     { type: "text", text: RULES },
+    ...(holidayBlock() ? [{ type: "text", text: holidayBlock() }] : []),
     { type: "text", text: live, cache_control: { type: "ephemeral" } },
   ];
 }

@@ -328,7 +328,7 @@
           '<div id="cSubRes">' + (s ? zoneMsg(s) : (co.suburb.length > 3 ? outsideMsg() : "")) + "</div>" +
           (deliveryProblem() ? '<div class="err" style="margin-top:10px">' + deliveryProblem() + "</div>" : "");
       } else {
-        h += '<p class="note">Collect from our yard at 320 Hallam Rd, Hampton Park. Open 7 days, 8am to 4pm.</p>' +
+        h += '<p class="note">Collect from our yard at 320 Hallam Rd, Hampton Park. Open 7 days, 8am to 4pm.' + holidaySummary() + '</p>' +
           (deliveryProblem() ? '<div class="err" style="margin-top:10px">' + deliveryProblem() + "</div>" : "");
       }
       body.innerHTML = h;
@@ -376,7 +376,7 @@
           '<div class="field"><label for="fCPhone">Collector\'s mobile</label><input id="fCPhone" type="tel" autocomplete="off" placeholder="04xx xxx xxx" value="' + esc(cl.phone) + '"></div></div>' +
           '<div class="hint" style="margin:-6px 0 12px">We\'ll text them the order number. At the yard they give their name and order number to collect.</div>';
       }
-      f += '<div class="field"><label for="fDate">' + (dl ? "Delivery date" : "Pick-up date") + '</label><input id="fDate" type="date" min="' + dmin + '" max="' + dmax + '" value="' + esc(co.date && co.date >= dmin && !isClosed(co.date) ? co.date : "") + '"><div id="fDateErr"></div>' + (dl ? "" : '<div class="hint">Monday to Saturday. You\'ll receive a text message to confirm your pick-up time.</div>') + '</div>' +
+      f += '<div class="field"><label for="fDate">' + (dl ? "Delivery date" : "Pick-up date") + '</label><input id="fDate" type="date" min="' + dmin + '" max="' + dmax + '" value="' + esc(co.date && co.date >= dmin && !isClosed(co.date) ? co.date : "") + '"><div id="fDateErr">' + (co.date && co.date >= dmin && !isClosed(co.date) ? holidayNote(co.date) : "") + '</div>' + (dl ? "" : '<div class="hint">Monday to Saturday. You\'ll receive a text message to confirm your pick-up time.</div>') + '</div>' +
         (dl ? timeField() : "") +
         (dl ? '<div class="field"><label>Where should we tip it?</label><div class="seg3">' + DATA.settings.tipLocations.map(function (t) { return '<button type="button" data-tip="' + esc(t) + '" aria-pressed="' + (co.tip === t) + '" class="' + (co.tip === t ? "on" : "") + '">' + esc(t) + "</button>"; }).join("") + '</div><div class="hint">Our trucks stay on the road, so we can\'t tip in backyards or on lawns past the nature strip.</div></div>' : "") +
         '<div class="field"><label for="fNotes">' + (dl ? "Access notes (optional)" : "Notes (optional)") + '</label><textarea id="fNotes" rows="2" maxlength="400" placeholder="' + (dl ? "e.g. Gate code, steep street, call when 10 minutes away." : "") + '">' + esc(co.notes) + "</textarea></div>";
@@ -448,10 +448,26 @@
   }
 
   /* ---------- delivery date + time rules ---------- */
-  function isClosed(d) { return !!d && DATA.settings.closedWeekdays.indexOf(new Date(d + "T12:00:00Z").getUTCDay()) > -1; }
+  function specialDay(d) { return (DATA.settings.specialDays || []).filter(function (x) { return x.date === d; })[0] || null; }
+  function prettyDate(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }); }
+  function isClosed(d) { var sd = specialDay(d); return !!d && (DATA.settings.closedWeekdays.indexOf(new Date(d + "T12:00:00Z").getUTCDay()) > -1 || !!(sd && sd.closed)); }
+  function closedMsg(d) {
+    var sd = specialDay(d);
+    if (sd && sd.closed) return "We're closed on " + sd.name + " (" + prettyDate(d) + "). Please choose another date.";
+    return co.mode === "delivery" ? DATA.settings.sundayMessage : "Pick up is Monday to Saturday. Please choose another date.";
+  }
+  function holidaySummary() {
+    var today = dateAdd(0), days = (DATA.settings.specialDays || []).filter(function (x) { return x.date >= today; });
+    return days.length ? " Holiday hours: " + days.map(function (x) { return esc(prettyDate(x.date)) + (x.closed ? " closed" : " " + esc(x.hours)); }).join(", ") + "." : "";
+  }
+  function holidayNote(d) {
+    var sd = specialDay(d);
+    return sd && sd.hours ? '<div class="hint" style="color:#8a5a00"><b>' + esc(sd.name) + ":</b> open " + esc(sd.hours) + " only" + (co.mode === "delivery" ? ", so fewer delivery times are available." : ".") + "</div>" : "";
+  }
   function deliveryWindows() {
     var s = findSuburb(co.suburb), w = DATA.settings.deliveryWindows || []; if (!s) return [];
-    return w.filter(function (x) { return !x.maxZone || s.z <= x.maxZone; });
+    var sd = co.date ? specialDay(co.date) : null;
+    return w.filter(function (x) { return (!x.maxZone || s.z <= x.maxZone) && (!sd || !sd.windows || sd.windows.indexOf(x.id) > -1); });
   }
   function deliverySlots() { return deliveryWindows().map(function (x) { return x.id; }); }
   function timeField() {
@@ -463,9 +479,11 @@
   function checkDate(inp) {
     var box = $("#fDateErr"); if (!box) return;
     if (isClosed(inp.value)) {
-      box.innerHTML = '<div class="err" style="margin-top:8px">' + esc(co.mode === "delivery" ? DATA.settings.sundayMessage : "Pick up is Monday to Saturday. Please choose another date.") + "</div>";
+      box.innerHTML = '<div class="err" style="margin-top:8px">' + esc(closedMsg(inp.value)) + "</div>";
       inp.value = ""; co.date = ""; save();
-    } else box.innerHTML = "";
+    } else { co.date = inp.value; save(); box.innerHTML = holidayNote(inp.value); }
+    var tf = $("#fTime");
+    if (tf) { co.time = tf.value; tf.closest(".field").outerHTML = timeField(); save(); }
   }
 
   function readForm() {
@@ -497,7 +515,7 @@
     }
     if (co.mode === "delivery" && DATA.settings.tipLocations.indexOf(co.tip) < 0) return "Please choose where to tip it: driveway, crossover or nature strip.";
     if (!co.date) return "Please choose a date.";
-    if (isClosed(co.date)) return co.mode === "delivery" ? DATA.settings.sundayMessage : "Pick up is Monday to Saturday. Please choose another date.";
+    if (isClosed(co.date)) return closedMsg(co.date);
     if (co.mode === "delivery" && deliverySlots().indexOf(co.time) < 0) return "Please choose a delivery time.";
     return null;
   }
