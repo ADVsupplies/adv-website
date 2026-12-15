@@ -88,6 +88,16 @@ export const CONFIG = {
     { id: "11:00-13:00", label: "11am - 1pm" },
     { id: "14:00-15:30", label: "2pm - 3:30pm", maxZone: 3 },
   ],
+  // Public holidays / special trading days (Melbourne dates, YYYY-MM-DD).
+  // closed: no delivery or pick up that day. hours: shown at checkout and in chat.
+  // windows: the only delivery windows offered that day (ids from deliveryWindows above).
+  // Past dates are ignored automatically. The site-wide banner lists the same days in public/holiday.js.
+  specialDays: [
+    { date: "2026-12-25", name: "Christmas Day", closed: true },
+    { date: "2026-12-26", name: "Boxing Day", closed: true },
+    { date: "2026-12-28", name: "Boxing Day public holiday", hours: "9am to 2:30pm", windows: ["11:00-13:00"] },
+    { date: "2027-01-01", name: "New Year's Day", closed: true },
+  ],
   sundayMessage: "Sunday deliveries: please call the yard on (03) 9799 6399 for availability. A Sunday surcharge applies.",
   deliverHour: 12,         // midday Melbourne = same calendar date in UTC, so Make/Detrack never shift the day
   timeZone: "Australia/Melbourne",

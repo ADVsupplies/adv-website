@@ -251,6 +251,7 @@ export function publicCatalog(data) {
       closedWeekdays: CONFIG.closedWeekdays,
       deliveryWindows: CONFIG.deliveryWindows,
       sundayMessage: CONFIG.sundayMessage,
+      specialDays: CONFIG.specialDays,
       addressSearch: placesEnabled(),
     },
   };

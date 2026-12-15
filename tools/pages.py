@@ -433,11 +433,11 @@ addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(f)},{pass
 page("fleet.html", "Our Trucks | The ADV Fleet | ADV Supplies", "Meet the ADV tip trucks that deliver soil, mulch, sand and rock from our Hampton Park yard across Melbourne's south-east.", FLEET_PAGE, active="fleet", scripts='<script src="/app.js"></script>\n' + FLEET_JS)
 
 # ---------------- site chat (ADV Assist) on every page ----------------
-CHAT = '<script src="/chat/chat.js" defer></script>'
+CHAT = '<script src="/holiday.js" defer></script>\n<script src="/chat/chat.js" defer></script>'
 for _f in os.listdir(PUB):
     if _f.endswith(".html") and _f not in ("hero-demo.html", "tip-demo.html", "thanks.html"):
         _p = os.path.join(PUB, _f); _s = open(_p).read()
-        if CHAT not in _s and "</body>" in _s:
+        if 'chat/chat.js' not in _s and "</body>" in _s:
             open(_p, "w").write(_s.replace("</body>", CHAT + "\n</body>", 1))
 
 print("pages built")
