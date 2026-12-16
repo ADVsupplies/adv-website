@@ -93,9 +93,14 @@ export const CONFIG = {
   // windows: the only delivery windows offered that day (ids from deliveryWindows above).
   // Past dates are ignored automatically. The site-wide banner lists the same days in public/holiday.js.
   specialDays: [
+    { date: "2026-12-24", name: "Christmas Eve", hours: "7:30am to 4pm" },
     { date: "2026-12-25", name: "Christmas Day", closed: true },
     { date: "2026-12-26", name: "Boxing Day", closed: true },
-    { date: "2026-12-28", name: "Boxing Day public holiday", hours: "9am to 2:30pm", windows: ["11:00-13:00"] },
+    { date: "2026-12-27", name: "Sunday", hours: "8:30am to 2:30pm" },
+    { date: "2026-12-28", name: "Boxing Day public holiday", hours: "7:30am to 2:30pm", windows: ["08:00-10:00", "11:00-13:00"] },
+    { date: "2026-12-29", name: "Holiday period", hours: "7:30am to 4pm" },
+    { date: "2026-12-30", name: "Holiday period", hours: "7:30am to 4pm" },
+    { date: "2026-12-31", name: "New Year's Eve", hours: "7:30am to 4pm" },
     { date: "2027-01-01", name: "New Year's Day", closed: true },
   ],
   sundayMessage: "Sunday deliveries: please call the yard on (03) 9799 6399 for availability. A Sunday surcharge applies.",

@@ -462,7 +462,8 @@
   }
   function holidayNote(d) {
     var sd = specialDay(d);
-    return sd && sd.hours ? '<div class="hint" style="color:#8a5a00"><b>' + esc(sd.name) + ":</b> open " + esc(sd.hours) + " only" + (co.mode === "delivery" ? ", so fewer delivery times are available." : ".") + "</div>" : "";
+    if (!sd || !sd.hours) return "";
+    return '<div class="hint" style="color:#8a5a00"><b>' + esc(sd.name) + ":</b> open " + esc(sd.hours) + (sd.windows ? " only" + (co.mode === "delivery" ? ", so fewer delivery times are available." : ".") : ".") + "</div>";
   }
   function deliveryWindows() {
     var s = findSuburb(co.suburb), w = DATA.settings.deliveryWindows || []; if (!s) return [];
