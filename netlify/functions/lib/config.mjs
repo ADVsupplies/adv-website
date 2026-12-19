@@ -78,7 +78,12 @@ export const CONFIG = {
   deliverNonBulk: [{ category: "TIMBERS", nameIncludes: "SLEEPER" }],
 
   // Delivery / pickup dates
-  firstDayOffset: 1,       // earliest = tomorrow
+  firstDayOffset: 1,       // earliest = tomorrow (pick up, and delivery after the same-day cutoff)
+  // Same-day delivery: orders placed before this Melbourne time can book a delivery window
+  // later the same day, but only windows that start after the cutoff (e.g. 11am-1pm, 2pm-3:30pm).
+  // From the cutoff on, the earliest delivery is tomorrow. Set to null to turn same-day off.
+  // (The chat assistant's text in chatbrain.mjs also says 10am: update it if this changes.)
+  sameDayCutoff: "10:00",
   maxDaysAhead: 30,
   closedWeekdays: [0],     // 0 = Sunday
   // Delivery times customers can pick (Mon-Sat). Latest time depends on the zone.

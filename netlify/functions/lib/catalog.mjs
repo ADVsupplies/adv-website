@@ -247,6 +247,7 @@ export function publicCatalog(data) {
       minBulkForDelivery: CONFIG.minBulkForDelivery,
       tipLocations: CONFIG.tipLocations,
       firstDayOffset: CONFIG.firstDayOffset,
+      sameDayCutoff: CONFIG.sameDayCutoff,
       maxDaysAhead: CONFIG.maxDaysAhead,
       closedWeekdays: CONFIG.closedWeekdays,
       deliveryWindows: CONFIG.deliveryWindows,
