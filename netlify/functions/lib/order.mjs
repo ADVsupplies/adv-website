@@ -30,13 +30,35 @@ export function localTimestamp(dateStr, hour, tz = CONFIG.timeZone) {
   return `${dateStr}T${String(hour).padStart(2, "0")}:00:00${sign}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`;
 }
 
-export function validDate(dateStr, now = new Date()) {
+// Melbourne-local time "HH:MM" (24h) for a Date
+export function localTime(d, tz = CONFIG.timeZone) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(d).map((x) => [x.type, x.value])
+  );
+  return `${p.hour}:${p.minute}`;
+}
+// "9:42am" style label for a Date, Melbourne time
+export function prettyTime(d, tz = CONFIG.timeZone) {
+  const [h, m] = localTime(d, tz).split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")}${h < 12 ? "am" : "pm"}`;
+}
+// Can a delivery still be booked for today? Only before CONFIG.sameDayCutoff (Melbourne time).
+export function sameDayOpen(now = new Date()) {
+  return !!CONFIG.sameDayCutoff && localTime(now) < CONFIG.sameDayCutoff;
+}
+export function isToday(dateStr, now = new Date()) {
+  return dateStr === localDate(now);
+}
+
+export function validDate(dateStr, now = new Date(), mode = "pickup") {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || "")) return false;
   const today = localDate(now);
   const day = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000;
   const diff = day(dateStr) - day(today);
   const wd = new Date(day(dateStr) * 86400000).getUTCDay();
-  return diff >= CONFIG.firstDayOffset && diff <= CONFIG.maxDaysAhead && !CONFIG.closedWeekdays.includes(wd) && !holidayClosed(dateStr);
+  const first = mode === "delivery" && sameDayOpen(now) ? 0 : CONFIG.firstDayOffset;
+  return diff >= first && diff <= CONFIG.maxDaysAhead && !CONFIG.closedWeekdays.includes(wd) && !holidayClosed(dateStr);
 }
 
 // Public holidays / special trading days (CONFIG.specialDays).
@@ -58,13 +80,21 @@ export function holidayMessage(dateStr) {
 
 // Delivery times offered for a zone: ["08:00", "08:30", ...] up to the zone's latest time.
 // Delivery windows offered for a zone, e.g. ["08:00-10:00", "11:00-13:00"].
-export function deliverySlots(zone, dateStr) {
+// Same day (before the cutoff): only windows that start after the cutoff.
+export function deliverySlots(zone, dateStr, now = new Date()) {
   const day = dateStr ? specialDay(dateStr) : null;
   if (day && day.closed) return [];
+  const today = dateStr && isToday(dateStr, now);
+  if (today && !sameDayOpen(now)) return [];
   return CONFIG.deliveryWindows
     .filter((w) => !w.maxZone || zone <= w.maxZone)
     .filter((w) => !day || !day.windows || day.windows.includes(w.id))
+    .filter((w) => !today || w.id.slice(0, 5) > CONFIG.sameDayCutoff)
     .map((w) => w.id);
+}
+export function cutoffLabel() {
+  const [h, m] = String(CONFIG.sameDayCutoff || "10:00").split(":").map(Number);
+  return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`;
 }
 export function timeLabel(id) {
   const w = CONFIG.deliveryWindows.find((x) => x.id === id);
@@ -171,7 +201,12 @@ export function buildOrder(catalog, body, now = new Date()) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(body.date || "") && CONFIG.closedWeekdays.includes(new Date(body.date + "T12:00:00Z").getUTCDay()))
     throw new InputError(mode === "delivery" ? CONFIG.sundayMessage : "Pick up is Monday to Saturday. Please choose another date.");
   if (holidayClosed(body.date)) throw new InputError(holidayMessage(body.date));
-  if (!validDate(body.date, now)) throw new InputError("Please choose a valid date (Monday to Saturday, from tomorrow).");
+  if (mode === "delivery" && isToday(body.date, now) && !sameDayOpen(now))
+    throw new InputError(`Same-day delivery is only for orders placed before ${cutoffLabel()}. Please choose another date.`);
+  if (!validDate(body.date, now, mode))
+    throw new InputError(mode === "delivery" && sameDayOpen(now)
+      ? "Please choose a valid date (Monday to Saturday)."
+      : "Please choose a valid date (Monday to Saturday, from tomorrow).");
   let notes = String(body.notes || "").trim().slice(0, 400);
   if (mode === "delivery") {
     const tip = CONFIG.tipLocations.find((t) => t.toLowerCase() === String(body.tip || "").toLowerCase());
@@ -218,13 +253,21 @@ export function buildOrder(catalog, body, now = new Date()) {
       throw new InputError(`That order needs more than ${CONFIG.maxLoads} truck loads. Please call ${CONFIG.phone} and we'll organise it.`);
     lines.push({ catalog_object_id: zone.variationId, quantity: String(loads) });
     address = { line1: line2 ? `${line1}, ${line2}` : line1, suburb: suburb.s, postcode };
-    const slots = deliverySlots(suburb.z, body.date);
+    const slots = deliverySlots(suburb.z, body.date, now);
     const day = specialDay(body.date);
+    const sameDay = isToday(body.date, now);
+    if (sameDay && !slots.length)
+      throw new InputError(`There are no same-day delivery times left for Zone ${suburb.z}. Please choose another date or call ${CONFIG.phone}.`);
     if (!slots.includes(String(body.time || "")))
-      throw new InputError(day && day.hours
+      throw new InputError(sameDay
+        ? `For same-day delivery please choose: ${slots.map(timeLabel).join(", ")}.`
+        : day && day.hours
         ? `${day.name} (${prettyDate(body.date)}) has shorter hours. Please choose a delivery time: ${slots.map(timeLabel).join(", ")}.`
         : `Please choose a delivery time: ${slots.map(timeLabel).join(", ")} for Zone ${suburb.z}.`);
-    notes = "TIME: " + timeLabel(body.time) + " | " + notes;
+    // Staff see when the order was placed, and same-day orders stand out, in the Detrack
+    // Instructions (Make copies everything from "TIME:" onwards into ACCESS).
+    const placed = `${prettyDate(localDate(now)).replace(",", "")}, ${prettyTime(now)}`;
+    notes = "TIME: " + timeLabel(body.time) + " | " + (sameDay ? `SAME DAY ORDER - placed ${prettyTime(now)}` : `ORDERED: ${placed}`) + " | " + notes;
     zoneLine = lines[lines.length - 1];
   }
 

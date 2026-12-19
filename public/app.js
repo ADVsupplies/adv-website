@@ -349,7 +349,7 @@
       }
     } else {
       var c = co.contact || {}, a = co.address || {}, dl = co.mode === "delivery";
-      var dmin = dateAdd(DATA.settings.firstDayOffset), dmax = dateAdd(DATA.settings.maxDaysAhead);
+      var dmin = dateAdd(dl && sameDayOpen() ? 0 : DATA.settings.firstDayOffset), dmax = dateAdd(DATA.settings.maxDaysAhead);
       var f = '<button class="back" id="toCart">← Back to cart</button><div id="coErr"></div>' +
         '<div class="row2"><div class="field"><label for="fFirst">First name</label><input id="fFirst" autocomplete="given-name" value="' + esc(c.first) + '"></div>' +
         '<div class="field"><label for="fLast">Last name</label><input id="fLast" autocomplete="family-name" value="' + esc(c.last) + '"></div></div>' +
@@ -376,7 +376,7 @@
           '<div class="field"><label for="fCPhone">Collector\'s mobile</label><input id="fCPhone" type="tel" autocomplete="off" placeholder="04xx xxx xxx" value="' + esc(cl.phone) + '"></div></div>' +
           '<div class="hint" style="margin:-6px 0 12px">We\'ll text them the order number. At the yard they give their name and order number to collect.</div>';
       }
-      f += '<div class="field"><label for="fDate">' + (dl ? "Delivery date" : "Pick-up date") + '</label><input id="fDate" type="date" min="' + dmin + '" max="' + dmax + '" value="' + esc(co.date && co.date >= dmin && !isClosed(co.date) ? co.date : "") + '"><div id="fDateErr">' + (co.date && co.date >= dmin && !isClosed(co.date) ? holidayNote(co.date) : "") + '</div>' + (dl ? "" : '<div class="hint">Monday to Saturday. You\'ll receive a text message to confirm your pick-up time.</div>') + '</div>' +
+      f += '<div class="field"><label for="fDate">' + (dl ? "Delivery date" : "Pick-up date") + '</label><input id="fDate" type="date" min="' + dmin + '" max="' + dmax + '" value="' + esc(co.date && co.date >= dmin && !isClosed(co.date) ? co.date : "") + '"><div id="fDateErr">' + (co.date && co.date >= dmin && !isClosed(co.date) ? holidayNote(co.date) : "") + '</div>' + (dl ? sameDayHint() : '<div class="hint">Monday to Saturday. You\'ll receive a text message to confirm your pick-up time.</div>') + '</div>' +
         (dl ? timeField() : "") +
         (dl ? '<div class="field"><label>Where should we tip it?</label><div class="seg3">' + DATA.settings.tipLocations.map(function (t) { return '<button type="button" data-tip="' + esc(t) + '" aria-pressed="' + (co.tip === t) + '" class="' + (co.tip === t ? "on" : "") + '">' + esc(t) + "</button>"; }).join("") + '</div><div class="hint">Our trucks stay on the road, so we can\'t tip in backyards or on lawns past the nature strip.</div></div>' : "") +
         '<div class="field"><label for="fNotes">' + (dl ? "Access notes (optional)" : "Notes (optional)") + '</label><textarea id="fNotes" rows="2" maxlength="400" placeholder="' + (dl ? "e.g. Gate code, steep street, call when 10 minutes away." : "") + '">' + esc(co.notes) + "</textarea></div>";
@@ -447,6 +447,20 @@
     return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   }
 
+  /* ---------- same-day delivery (orders before the cutoff, Melbourne time) ---------- */
+  function melTime() {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  }
+  function sameDayOpen() { var c = DATA.settings.sameDayCutoff; return !!c && melTime() < c; }
+  function cutoffLabel() {
+    var p = String(DATA.settings.sameDayCutoff || "10:00").split(":"), h = +p[0], m = +p[1];
+    return (h % 12 || 12) + (m ? ":" + p[1] : "") + (h < 12 ? "am" : "pm");
+  }
+  function sameDayHint() {
+    if (!DATA.settings.sameDayCutoff) return "";
+    return '<div class="hint">Order before ' + cutoffLabel() + " for same-day delivery (later delivery times only).</div>";
+  }
+
   /* ---------- delivery date + time rules ---------- */
   function specialDay(d) { return (DATA.settings.specialDays || []).filter(function (x) { return x.date === d; })[0] || null; }
   function prettyDate(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }); }
@@ -467,8 +481,12 @@
   }
   function deliveryWindows() {
     var s = findSuburb(co.suburb), w = DATA.settings.deliveryWindows || []; if (!s) return [];
-    var sd = co.date ? specialDay(co.date) : null;
-    return w.filter(function (x) { return (!x.maxZone || s.z <= x.maxZone) && (!sd || !sd.windows || sd.windows.indexOf(x.id) > -1); });
+    var sd = co.date ? specialDay(co.date) : null, today = co.date && co.date === dateAdd(0);
+    if (today && !sameDayOpen()) return [];
+    return w.filter(function (x) {
+      return (!x.maxZone || s.z <= x.maxZone) && (!sd || !sd.windows || sd.windows.indexOf(x.id) > -1) &&
+        (!today || x.id.slice(0, 5) > DATA.settings.sameDayCutoff);
+    });
   }
   function deliverySlots() { return deliveryWindows().map(function (x) { return x.id; }); }
   function timeField() {
@@ -477,12 +495,23 @@
       deliveryWindows().map(function (w) { return '<option value="' + w.id + '"' + (co.time === w.id ? " selected" : "") + ">" + esc(w.label) + "</option>"; }).join("") +
       '</select><div class="hint">You\'ll receive a text message to confirm your time of delivery.</div></div>';
   }
+  function sameDayProblem(d) {
+    if (co.mode !== "delivery" || !d || d !== dateAdd(0)) return "";
+    if (!sameDayOpen()) return "Same-day delivery is only for orders placed before " + cutoffLabel() + ". Please choose another date.";
+    co.date = d;
+    if (!deliveryWindows().length) return "There are no same-day delivery times left for your zone. Please choose another date or call (03) 9799 6399.";
+    return "";
+  }
   function checkDate(inp) {
     var box = $("#fDateErr"); if (!box) return;
-    if (isClosed(inp.value)) {
-      box.innerHTML = '<div class="err" style="margin-top:8px">' + esc(closedMsg(inp.value)) + "</div>";
+    var sp = sameDayProblem(inp.value);
+    if (isClosed(inp.value) || sp) {
+      box.innerHTML = '<div class="err" style="margin-top:8px">' + esc(sp || closedMsg(inp.value)) + "</div>";
       inp.value = ""; co.date = ""; save();
-    } else { co.date = inp.value; save(); box.innerHTML = holidayNote(inp.value); }
+    } else {
+      co.date = inp.value; save();
+      box.innerHTML = holidayNote(inp.value) + (co.mode === "delivery" && inp.value === dateAdd(0) ? '<div class="hint" style="color:#8a5a00"><b>Same-day delivery:</b> later delivery times only. We\'ll call you if we need to change the time.</div>' : "");
+    }
     var tf = $("#fTime");
     if (tf) { co.time = tf.value; tf.closest(".field").outerHTML = timeField(); save(); }
   }
@@ -517,6 +546,7 @@
     if (co.mode === "delivery" && DATA.settings.tipLocations.indexOf(co.tip) < 0) return "Please choose where to tip it: driveway, crossover or nature strip.";
     if (!co.date) return "Please choose a date.";
     if (isClosed(co.date)) return closedMsg(co.date);
+    var sp = sameDayProblem(co.date); if (sp) return sp;
     if (co.mode === "delivery" && deliverySlots().indexOf(co.time) < 0) return "Please choose a delivery time.";
     return null;
   }
