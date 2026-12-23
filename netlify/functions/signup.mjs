@@ -6,6 +6,7 @@
 import { upsertContact, addNote, esc } from "./lib/leads.mjs";
 import { auPhone } from "./lib/order.mjs";
 import { sendAlert, alertHtml } from "./lib/alert.mjs";
+import { adSource } from "./lib/adsource.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -99,6 +100,8 @@ async function notifyTeam(kind, b) {
   const rec = { name: clean(b.name, 100), phone: clean(b.phone || b.mobile, 40), email: clean(b.email, 150), suburb: clean(b.suburb, 80) };
   if (kind === "trade") rec.details = [`Business: ${clean(b.business, 150)}`, `ABN: ${clean(b.abn, 20)}`, `Trade: ${clean(b.trade, 60)}`, `Suburbs: ${clean(b.suburbs, 300)}`].join("\n");
   if (kind === "quote") rec.details = (b.mode === "pickup" ? "PICK UP\n" : "") + String(b.items || "").split(/\n/).map((i) => clean(i, 150)).filter(Boolean).slice(0, 20).join("\n");
+  const from = adSource(b.ad);
+  if (from) rec.details = [rec.details, `Came from: ${from.label}`].filter(Boolean).join("\n");
   await sendAlert({ kind, ...a, text: smsText(kind, b) || a.subject, sms: kind === "trade" || kind === "quote", rec });
 }
 
@@ -120,7 +123,8 @@ export default async (req) => {
   }
   try {
     const id = await upsertContact(c.email, c.props);
-    await addNote(id, c.note);
+    const from = adSource(b.ad);
+    await addNote(id, c.note + (from ? `<p>Came from: <b>${from.label}</b></p>` : ""));
     return json({ ok: true, hubspot: true });
   } catch (e) {
     console.error("signup -> HubSpot failed", b.kind, e.message);

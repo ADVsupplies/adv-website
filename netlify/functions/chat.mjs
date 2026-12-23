@@ -3,6 +3,7 @@ import { getCatalog } from "./lib/catalog.mjs";
 import { systemPrompt, TOOLS } from "./lib/chatbrain.mjs";
 import { saveLead } from "./lib/leads.mjs";
 import { CONFIG } from "./lib/config.mjs";
+import { adSource } from "./lib/adsource.mjs";
 
 const MODEL = process.env.CHAT_MODEL || "claude-haiku-5-5";
 const MAX_MSGS = 30;
@@ -89,7 +90,7 @@ export default async (req, context) => {
       for (const t of toolUses) {
         let out = { ok: false, reason: "Unknown tool" };
         if (t.name === "save_lead" && !leadSaved) {
-          out = await saveLead(t.input || {}, transcript);
+          out = await saveLead(t.input || {}, transcript, adSource(body.ad)?.label);
           leadSaved = out.ok;
         } else if (t.name === "save_lead") {
           out = { ok: true, note: "Already saved in this chat." };

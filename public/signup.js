@@ -14,7 +14,7 @@
     }).catch(function () {});
   }
   function toHubSpot(kind, form) {
-    var d = data(form); d.kind = kind;
+    var d = data(form); d.kind = kind; d.ad = window.ADV_AD ? window.ADV_AD() : null;
     return fetch("/api/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); })
       .catch(function () { return {}; });

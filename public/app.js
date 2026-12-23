@@ -230,7 +230,7 @@
       e.preventDefault();
       var f = e.target, btn = $("#qSend"), err = $("#qErr");
       var item = p.name + (f.msg.value.trim() ? ": " + f.msg.value.trim() : "");
-      var d = { kind: "quote", name: f.name.value, email: f.email.value, phone: f.phone.value, suburb: co.suburb || "", mode: "", items: item, page: location.pathname, company_website: f.company_website.value };
+      var d = { kind: "quote", name: f.name.value, email: f.email.value, phone: f.phone.value, suburb: co.suburb || "", mode: "", items: item, page: location.pathname, ad: window.ADV_AD ? window.ADV_AD() : null, company_website: f.company_website.value };
       err.hidden = true; btn.disabled = true; btn.textContent = "Sending…";
       fetch("/api/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -557,7 +557,7 @@
     btn.disabled = true; btn.textContent = "Opening secure checkout…";
     fetch("/api/checkout", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: cart, mode: co.mode, suburb: co.suburb, address: co.address, contact: co.contact, date: co.date, time: co.mode === "delivery" ? co.time : "", tip: co.tip, notes: co.notes, collector: co.mode !== "delivery" && co.collector && co.collector.other ? { name: co.collector.name, phone: co.collector.phone } : null })
+      body: JSON.stringify({ ad: window.ADV_AD ? window.ADV_AD() : null, items: cart, mode: co.mode, suburb: co.suburb, address: co.address, contact: co.contact, date: co.date, time: co.mode === "delivery" ? co.time : "", tip: co.tip, notes: co.notes, collector: co.mode !== "delivery" && co.collector && co.collector.other ? { name: co.collector.name, phone: co.collector.phone } : null })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (!res.ok || !res.j.url) throw new Error(res.j.error || "Checkout failed");

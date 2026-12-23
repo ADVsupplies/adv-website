@@ -1,3 +1,4 @@
+import { adSource } from "./adsource.mjs";
 import { CONFIG } from "./config.mjs";
 import { SUBURBS } from "./suburbs.mjs";
 
@@ -228,7 +229,8 @@ export function buildOrder(catalog, body, now = new Date()) {
   if (mode === "pickup" && volumes.reduce((x, y) => x + y, 0) >= CONFIG.minBulkForDelivery)
     throw new InputError(`Bulk orders of ${CONFIG.minBulkForDelivery} m³ or more are delivery only. Please choose delivery.`);
   const display = `${first} ${last}`;
-  const ref = "WEB-" + now.getTime().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 4).toUpperCase();
+  const from = adSource(body.ad); // paid ad the customer came from: -G Google, -M / -MV Facebook/Instagram
+  const ref = "WEB-" + now.getTime().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 4).toUpperCase() + (from ? "-" + from.code : "");
 
   let zoneLine = null;
   let suburb = null;

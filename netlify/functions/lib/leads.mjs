@@ -59,12 +59,13 @@ export async function addNote(contactId, html) {
   });
 }
 
-async function toHubSpot(l, transcript) {
+async function toHubSpot(l, transcript, from) {
   const id = await upsertContact(l.email, { firstname: l.firstname, lastname: l.lastname, phone: l.phone, city: l.suburb, hs_lead_status: "NEW", website_lead_source: "Website chat" });
   const body =
     `<p><b>Website chat lead (ADV Assist)</b></p>` +
     `<p>${esc(l.summary)}</p>` +
     `<p>Suburb: ${esc(l.suburb || "-")} · Customer: ${esc(l.customer_type)}</p>` +
+    (from ? `<p>Came from: <b>${esc(from)}</b></p>` : "") +
     (transcript ? `<p><b>Chat</b><br>${esc(transcript).replace(/\n/g, "<br>")}</p>` : "");
   await addNote(id, body);
   return id;
@@ -72,13 +73,13 @@ async function toHubSpot(l, transcript) {
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-export async function saveLead(input, transcript = "") {
+export async function saveLead(input, transcript = "", from = "") {
   const l = tidyLead(input);
   if (!l.name || (!l.email && !l.phone)) return { ok: false, reason: "Need a name and a phone number or email." };
   const out = { ok: false, saved: [] };
   if (process.env.HUBSPOT_TOKEN) {
     try {
-      out.hubspotId = await toHubSpot(l, transcript);
+      out.hubspotId = await toHubSpot(l, transcript, from);
       out.saved.push("hubspot");
     } catch (e) {
       console.error("lead -> HubSpot failed", e.message);
@@ -103,7 +104,7 @@ export async function saveLead(input, transcript = "") {
     html: alertHtml("New lead from ADV Assist (website chat)", [["Name", l.name], ["Phone", l.phone], ["Email", l.email], ["Suburb", l.suburb], ["Customer", l.customer_type], ["Summary", l.summary]]),
     text: `New ADV chat enquiry: ${l.name || "-"}, ${l.phone || l.email || "-"}${l.suburb ? ", " + l.suburb : ""}. ${String(l.summary || "").slice(0, 120)} Check sales@ email.`,
     sms: true,
-    rec: { name: l.name, phone: l.phone, email: l.email, suburb: l.suburb, details: [l.customer_type ? `Customer: ${l.customer_type}` : "", l.summary].filter(Boolean).join("\n") },
+    rec: { name: l.name, phone: l.phone, email: l.email, suburb: l.suburb, details: [l.customer_type ? `Customer: ${l.customer_type}` : "", l.summary, from ? `Came from: ${from}` : ""].filter(Boolean).join("\n") },
   });
   if (!out.saved.length) console.log("LEAD (not saved anywhere, set HUBSPOT_TOKEN):", JSON.stringify(l));
   out.ok = out.saved.length > 0;

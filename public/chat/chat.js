@@ -121,7 +121,7 @@
     var t = document.createElement("div"); t.className = "advc-b bot advc-typing"; t.innerHTML = "<i></i><i></i><i></i>";
     list.appendChild(t); list.scrollTop = list.scrollHeight;
     persist();
-    fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: state.msgs, page: location.pathname }) })
+    fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: state.msgs, page: location.pathname, ad: window.ADV_AD ? window.ADV_AD() : null }) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (d) { return d.reply || "Sorry, something went wrong. Please call us on " + PHONE + "."; })
       .catch(function () { return "Sorry, I couldn't connect. Please call us on " + PHONE + "."; })
