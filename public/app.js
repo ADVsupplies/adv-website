@@ -33,6 +33,11 @@
 
   function save() { store.set("cart", cart); sess.set("checkout", co); var cc = $("#cartCount"); if (cc) cc.textContent = cart.length; }
 
+  // Tell steps.js how far this visitor got (anonymous count, once per visit).
+  function count(s) { if (window.ADV_STEP) window.ADV_STEP(s); }
+  // A popup or the cart is open: stop the page scrolling and hide the chat button, which would sit over the order buttons.
+  function lock(on) { document.body.style.overflow = on ? "hidden" : ""; document.body.classList.toggle("adv-open", on); }
+
   function toast(msg) { var t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove("show"); }, 2200); }
 
   /* ---------- suburbs ---------- */
@@ -114,13 +119,22 @@
   function isPaver(p) { return !!p && (/paver/i.test(p.name || "") || (/paver/i.test(p.category || "") && !/block|wall|cap|step|edg|kerb|post|glue|adhesive|sealer/i.test(p.name || ""))); }
   function hasPavers() { return cart.some(function (l) { return isPaver(BYID[l.id]); }); }
   var PAVER_NOTE = '<div class="pv-note"><b>More than 90 pavers?</b> We can organise delivery. Please <a href="tel:0397996399">call the yard on (03) 9799 6399</a> ahead to organise it.</div>';
+  function pickupOnly() { return cart.filter(function (l) { var p = BYID[l.id]; return p && !p.deliver; }).map(function (l) { return BYID[l.id].name; }); }
+  function bulkTotal() { return bulkVols().reduce(function (a, b) { return a + b; }, 0); }
+  // 1 m³+ of bulk (delivery only) with a pick-up-only item: neither option can take the whole cart, so say what to do.
+  function mixedMsg(nz) {
+    var one = nz.length === 1;
+    return "<b>These can't go in one online order.</b> Your bulk materials are delivery only, and " + esc(nz.join(", ")) + (one ? " is" : " are") + ' pick up only. <a href="tel:0397996399">Call (03) 9799 6399</a> and we\'ll sort out the whole order, or remove ' + (one ? "that item" : "those items") + " to order the bulk materials online.";
+  }
   function deliveryProblem() {
     if (co.mode !== "delivery") {
-      var bt = bulkVols().reduce(function (a, b) { return a + b; }, 0), mn = DATA.settings.minBulkForDelivery;
+      var bt = bulkTotal(), mn = DATA.settings.minBulkForDelivery, pk = pickupOnly();
+      if (bt >= mn && pk.length) return mixedMsg(pk);
       return bt >= mn ? "Bulk orders of " + mn + " m³ or more are delivery only. Choose delivery, or reduce to under " + mn + " m³ to pick up." : null;
     }
     var st = DATA.settings;
-    var nz = cart.filter(function (l) { var p = BYID[l.id]; return p && !p.deliver; }).map(function (l) { return BYID[l.id].name; });
+    var nz = pickupOnly();
+    if (nz.length && bulkTotal() >= st.minBulkForDelivery) return mixedMsg(nz);
     if (nz.length) return "Pick up only: " + esc(nz.join(", ")) + ". We deliver bulk materials and timber sleepers. Remove " + (nz.length > 1 ? "these items" : "this item") + " or choose pick up.";
     var vols = bulkVols(), tot = vols.reduce(function (a, b) { return a + b; }, 0);
     if (vols.length && tot < st.minBulkForDelivery) return 'Minimum delivery is ' + st.minBulkForDelivery + ' m³ in total. You can mix products (e.g. 0.5 + 0.5 m³). You have ' + r2(tot) + ' m³. Anything less is pick up only. Choose pick up, or add more.';
@@ -196,7 +210,7 @@
     if (isPaver(p)) h += PAVER_NOTE;
     $("#mOpts").innerHTML = h;
     updModal();
-    $("#modal").hidden = false; document.body.style.overflow = "hidden";
+    $("#modal").hidden = false; lock(true); count("product");
   }
   // No real photo: show a plain "photo coming soon" panel, never a stock image.
   function setModalImg(p) {
@@ -240,7 +254,7 @@
         })
         .catch(function (x) { err.hidden = false; err.textContent = (x.message || "Something went wrong.") + " You can also call (03) 9799 6399."; btn.disabled = false; btn.textContent = "Contact us for a quote"; });
     });
-    $("#modal").hidden = false; document.body.style.overflow = "hidden";
+    $("#modal").hidden = false; lock(true);
   }
   function maxQty(p, vid) {
     var st = DATA.settings;
@@ -280,12 +294,12 @@
     } else {
       cart.push({ id: p.id, variationId: M.variationId, qty: q });
     }
-    save(); closeAll(); toast("Added to cart: " + p.name); openCart();
+    count("cart"); save(); closeAll(); toast("Added to cart: " + p.name); openCart();
   }
 
   /* ---------- cart / checkout ---------- */
-  function openCart() { step = "cart"; renderCart(); $("#drawer").hidden = false; document.body.style.overflow = "hidden"; }
-  function closeAll() { $("#modal").hidden = true; $("#drawer").hidden = true; document.body.style.overflow = ""; }
+  function openCart() { step = "cart"; renderCart(); $("#drawer").hidden = false; lock(true); }
+  function closeAll() { $("#modal").hidden = true; $("#drawer").hidden = true; lock(false); }
 
   function variationName(l) { var p = BYID[l.id]; if (!p || p.bulk) return ""; var v = p.variations.filter(function (x) { return x.id === l.variationId; })[0]; return v && p.variations.length > 1 ? v.name : ""; }
 
@@ -322,14 +336,14 @@
       }).join("");
       if (hasPavers()) h += PAVER_NOTE;
       h += '<div class="seg"><button data-mode="delivery" class="' + (co.mode === "delivery" ? "on" : "") + '">Delivery</button><button data-mode="pickup" class="' + (co.mode === "pickup" ? "on" : "") + '">Pick up</button></div>';
+      var prob = deliveryProblem(), probHtml = prob ? '<div class="err" style="margin-top:10px">' + prob + "</div>" : "";
+      if (prob) count(pickupOnly().length ? "blocked-mixed" : "blocked-other");
       if (co.mode === "delivery") {
         var s = findSuburb(co.suburb);
-        h += '<div class="field"><label for="cSub">Delivery suburb</label><div class="ac"><input id="cSub" type="text" autocomplete="off" placeholder="Add suburb" value="' + esc(co.suburb) + '"><div class="ac-list" id="cSubList"></div></div></div>' +
-          '<div id="cSubRes">' + (s ? zoneMsg(s) : (co.suburb.length > 3 ? outsideMsg() : "")) + "</div>" +
-          (deliveryProblem() ? '<div class="err" style="margin-top:10px">' + deliveryProblem() + "</div>" : "");
+        h += probHtml + '<div class="field"><label for="cSub">Delivery suburb</label><div class="ac"><input id="cSub" type="text" autocomplete="off" placeholder="Add suburb" value="' + esc(co.suburb) + '"><div class="ac-list" id="cSubList"></div></div></div>' +
+          '<div id="cSubRes">' + (s ? zoneMsg(s) : (co.suburb.length > 3 ? outsideMsg() : "")) + "</div>";
       } else {
-        h += '<p class="note">Collect from our yard at 320 Hallam Rd, Hampton Park. Open 7 days, 8am to 4pm.' + holidaySummary() + '</p>' +
-          (deliveryProblem() ? '<div class="err" style="margin-top:10px">' + deliveryProblem() + "</div>" : "");
+        h += probHtml + '<p class="note">Collect from our yard at 320 Hallam Rd, Hampton Park. Open 7 days, 8am to 4pm.' + holidaySummary() + '</p>';
       }
       body.innerHTML = h;
       foot.innerHTML = cartFoot();
@@ -339,6 +353,7 @@
           var nextSub = s ? s.s : $("#cSub").value.trim();
           if (co.address && co.address.placeId && nextSub !== co.suburb) co.address = { line2: co.address.line2 || "" };
           co.suburb = nextSub;
+          if (nextSub) count(s ? "suburb-ok" : "suburb-outside");
           if (s && !co.address.postcode) co.address.postcode = s.pc;
           if (s) co.address.postcode = s.pc;
           save();
@@ -392,6 +407,9 @@
   function addressSearch(input, list) {
     var hits = [], ai = -1, timer = null, seq = 0;
     if (!addrSession) newSession();
+    var HELP = ($("#fAddrHint") || {}).innerHTML || "", CALL = 'call <a href="tel:0397996399">(03) 9799 6399</a> and we\'ll take your order.';
+    function notFound() { close(); count("address-none"); hint("We can't find that address. Check the spelling, or if it's a new street or estate, " + CALL, true); }
+    function down() { close(); hint("Address search isn't working right now. Please " + CALL, true); }
     function close() { list.style.display = "none"; ai = -1; }
     function hint(html, bad) { var h = $("#fAddrHint"); if (h) { h.innerHTML = html; h.style.color = bad ? "#b00020" : ""; } }
     function pick(hit) {
@@ -407,25 +425,31 @@
           var moved = sub.s !== co.suburb;
           co.suburb = sub.s;
           co.address = { placeId: hit.id, line1: res.j.line1, postcode: res.j.postcode, line2: (co.address || {}).line2 || "" };
-          save(); renderCart();
+          count("address-ok"); save(); renderCart();
           if (moved) $("#coErr").innerHTML = '<div class="res ok" style="margin-bottom:12px"><b>Delivery updated</b>That address is in ' + esc(sub.s) + " (Zone " + sub.z + "), so the delivery price has been updated below.</div>";
         })
         .catch(function (e) { input.disabled = false; input.value = ""; input.focus(); hint(esc(e.message) , true); });
     }
     input.addEventListener("input", function () {
       var v = input.value.trim(); clearTimeout(timer);
-      if (v.length < 4) { close(); return; }
+      if (v.length < 4) { seq++; close(); hint(HELP); return; }
       timer = setTimeout(function () {
         var my = ++seq;
         fetch("/api/address?q=" + encodeURIComponent(v) + "&s=" + addrSession)
-          .then(function (r) { return r.json(); })
+          .then(function (r) { if (!r.ok) throw new Error("address search " + r.status); return r.json(); })
           .then(function (j) {
             if (my !== seq) return;
             hits = j.items || []; ai = -1;
-            if (!hits.length) { close(); return; }
+            if (!hits.length) {
+              close(); hint(HELP);
+              // Give them a moment to finish typing before saying it can't be found.
+              if (v.length >= 8) timer = setTimeout(notFound, 900);
+              return;
+            }
+            hint(HELP);
             list.innerHTML = hits.map(function (h, i) { return '<div data-i="' + i + '">' + esc(h.text) + "</div>"; }).join("");
             list.style.display = "block";
-          }).catch(function () {});
+          }).catch(function () { if (my === seq) down(); });
       }, 250);
     });
     list.addEventListener("mousedown", function (e) { var t = e.target.closest("[data-i]"); if (t) { e.preventDefault(); pick(hits[+t.dataset.i]); } });
@@ -554,6 +578,7 @@
     readForm();
     var e = formError();
     if (e) { $("#coErr").innerHTML = '<div class="err">' + esc(e) + "</div>"; $("#dBody").scrollTop = 0; return; }
+    count("pay-pressed");
     btn.disabled = true; btn.textContent = "Opening secure checkout…";
     fetch("/api/checkout", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -561,10 +586,12 @@
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (!res.ok || !res.j.url) throw new Error(res.j.error || "Checkout failed");
+        count("checkout");
         store.set("pending", { ref: res.j.ref, at: Date.now() });
         window.location.href = res.j.url;
       })
       .catch(function (err) {
+        count("pay-error");
         btn.disabled = false; btn.textContent = "Pay Secure Checkout";
         $("#coErr").innerHTML = '<div class="err">' + esc(err.message) + "</div>"; $("#dBody").scrollTop = 0;
       });
@@ -675,7 +702,7 @@
     M = { p: HC.p, qty: HC.q, variationId: null };
     var ex = cart.filter(function (l) { return l.id === HC.p.id; })[0];
     if (ex) ex.qty = clampQty(HC.p, ex.qty + HC.q, null); else cart.push({ id: HC.p.id, variationId: null, qty: HC.q });
-    save(); toast("Added to cart: " + HC.p.name); openCart();
+    count("cart"); save(); toast("Added to cart: " + HC.p.name); openCart();
   }
 
   /* ---------- events ---------- */
@@ -703,7 +730,7 @@
     }
     var rm = t.closest("[data-rm]"); if (rm) { cart.splice(+rm.dataset.rm, 1); save(); renderCart(); return; }
     var md = t.closest("[data-mode]"); if (md) { co.mode = md.dataset.mode; save(); renderCart(); return; }
-    if (t.closest("#toDetails")) { step = "details"; renderCart(); return; }
+    if (t.closest("#toDetails")) { step = "details"; count("details"); renderCart(); return; }
     if (t.closest("#toCart")) { readForm(); step = "cart"; renderCart(); return; }
     if (t.closest("#addrChange")) { e.preventDefault(); readForm(); co.address = { line2: co.address.line2 || "" }; save(); renderCart(); return; }
     var tp = t.closest("[data-tip]"); if (tp) { readForm(); co.tip = tp.dataset.tip; save(); [].forEach.call(document.querySelectorAll("[data-tip]"), function (b) { var on = b.dataset.tip === co.tip; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }

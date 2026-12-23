@@ -19,6 +19,7 @@ def head(title, desc, extra=""):
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/site.css">
 {extra}<script src="/adsource.js"></script>
+<script src="/steps.js"></script>
 </head>
 '''
 

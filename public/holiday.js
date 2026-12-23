@@ -50,7 +50,10 @@
     "@keyframes holtw{0%,100%{opacity:1}50%{opacity:.35}}" +
     "@media (prefers-reduced-motion:reduce){.hol-lights i{animation:none}}" +
     ".hol-foot{display:block;margin-top:8px}" +
-    "@media(max-width:900px){.hol-in{flex-direction:column;align-items:flex-start;padding:12px 16px 20px;gap:10px}.hol-t b{font-size:22px}.hol-list{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}.hol-d{padding:6px 8px}.hol-d .h{font-size:14px}}";
+    ".hol-now{display:none}" +
+    "@media(max-width:900px){.hol-in{flex-direction:column;align-items:flex-start;padding:12px 16px 20px;gap:10px}.hol-t b{font-size:22px}.hol-list{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}.hol-d{padding:6px 8px}.hol-d .h{font-size:14px}}" +
+    // Phones: one line with today's hours that opens to the full list, so products aren't pushed down the page.
+    "@media(max-width:640px){.hol-in{padding:0 16px;gap:0}.hol-t{display:none}.hol-now{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:6px 0;background:none;border:0;color:#fff;font:600 15px/1.25 Barlow,system-ui,sans-serif;text-align:left;cursor:pointer}.hol-now b{color:#F5C518}.hol-now u{margin-left:auto;white-space:nowrap}.hol-now svg{flex:0 0 auto}.hol-list,.hol-lights{display:none}.hol.open .hol-list{display:grid;padding:4px 0 14px}}";
   document.head.appendChild(css);
 
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -58,12 +61,16 @@
     var closed = /closed/i.test(d.text);
     return '<div class="hol-d' + (closed ? " hol-x" : "") + '">' + svg(d.icon, 26) + '<span class="w"><span class="l">' + esc(d.label) + (d.name ? " <em>" + esc(d.name) + "</em>" : "") + '</span><span class="h">' + esc(closed ? "Closed" : "Open " + d.text) + "</span></span></div>";
   }).join("") + '<div class="hol-d hol-n">' + svg("party", 26) + '<span class="w"><span class="l">Sat 2 Jan onwards</span><span class="h">Back to normal hours!</span></span></div>';
+  var now = left[0].date <= today ? left[0] : null, shut = now && /closed/i.test(now.text);
+  var line = now ? "Today: <b>" + esc(shut ? "Closed" : now.text) + "</b>" : "Holiday trade hours";
   var lights = new Array(40).join("<i></i>");
 
   function show() {
     var bar = document.createElement("div");
     bar.className = "hol"; bar.setAttribute("role", "note"); bar.setAttribute("aria-label", "Holiday trading hours");
-    bar.innerHTML = '<div class="hol-in"><div class="hol-t">' + svg("tree", 40) + '<b>Holiday<br>trade hours<small>Christmas &amp; New Year</small></b></div><div class="hol-list">' + items + '</div></div><div class="hol-lights">' + lights + "</div>";
+    bar.innerHTML = '<div class="hol-in"><div class="hol-t">' + svg("tree", 40) + '<b>Holiday<br>trade hours<small>Christmas &amp; New Year</small></b></div><button type="button" class="hol-now" aria-expanded="false">' + svg("tree", 24) + "<span>" + line + '</span><u>Holiday hours</u></button><div class="hol-list">' + items + '</div></div><div class="hol-lights">' + lights + "</div>";
+    var btn = bar.querySelector(".hol-now");
+    btn.addEventListener("click", function () { btn.setAttribute("aria-expanded", bar.classList.toggle("open")); });
     var header = document.querySelector("header.sh");
     if (header && header.parentNode) header.parentNode.insertBefore(bar, header.nextSibling);
     else document.body.insertBefore(bar, document.body.firstChild);
