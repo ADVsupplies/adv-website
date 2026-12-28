@@ -103,7 +103,7 @@ export const CONFIG = {
     { date: "2026-12-26", name: "Boxing Day", closed: true },
     { date: "2026-12-27", name: "Sunday", hours: "8:30am to 2:30pm" },
     { date: "2026-12-28", name: "Boxing Day public holiday", hours: "7:30am to 2:30pm", windows: ["08:00-10:00", "11:00-13:00"] },
-    { date: "2026-12-29", name: "Holiday period", hours: "7:30am to 4pm" },
+    { date: "2026-12-29", name: "Holiday period", hours: "7:30am to 3pm", windows: ["08:00-10:00", "11:00-13:00"] },
     { date: "2026-12-30", name: "Holiday period", hours: "7:30am to 4pm" },
     { date: "2026-12-31", name: "New Year's Eve", hours: "7:30am to 4pm" },
     { date: "2027-01-01", name: "New Year's Day", closed: true },
