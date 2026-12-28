@@ -9,7 +9,8 @@
     { date: "2026-12-26", label: "Sat 26 Dec", name: "Boxing Day", text: "Closed", icon: "gift" },
     { date: "2026-12-27", label: "Sun 27 Dec", name: "", text: "8:30am to 2:30pm", icon: "sun" },
     { date: "2026-12-28", label: "Mon 28 Dec", name: "Public holiday", text: "7:30am to 2:30pm", icon: "cal" },
-    { date: "2026-12-29", until: "2026-12-31", label: "Tue 29 to Thu 31 Dec", name: "", text: "7:30am to 4pm", icon: "cal" },
+    { date: "2026-12-29", label: "Tue 29 Dec", name: "", text: "7:30am to 3pm", icon: "cal" },
+    { date: "2026-12-30", until: "2026-12-31", label: "Wed 30 to Thu 31 Dec", name: "", text: "7:30am to 4pm", icon: "cal" },
     { date: "2027-01-01", label: "Fri 1 Jan", name: "New Year's Day", text: "Closed", icon: "spark" },
   ];
   var today;
