@@ -391,11 +391,12 @@
           '<div class="field"><label for="fCPhone">Collector\'s mobile</label><input id="fCPhone" type="tel" autocomplete="off" placeholder="04xx xxx xxx" value="' + esc(cl.phone) + '"></div></div>' +
           '<div class="hint" style="margin:-6px 0 12px">We\'ll text them the order number. At the yard they give their name and order number to collect.</div>';
       }
-      f += '<div class="field"><label for="fDate">' + (dl ? "Delivery date" : "Pick-up date") + '</label><input id="fDate" type="date" min="' + dmin + '" max="' + dmax + '" value="' + esc(co.date && co.date >= dmin && !isClosed(co.date) ? co.date : "") + '"><div id="fDateErr">' + (co.date && co.date >= dmin && !isClosed(co.date) ? holidayNote(co.date) : "") + '</div>' + (dl ? sameDayHint() : '<div class="hint">Monday to Saturday. You\'ll receive a text message to confirm your pick-up time.</div>') + '</div>' +
+      f += '<div class="field"><label for="fDate">' + (dl ? "Delivery date" : "Pick-up date") + '</label><input id="fDate" type="date" min="' + dmin + '" max="' + dmax + '" value="' + esc(co.date && co.date >= dmin && !isClosed(co.date) ? co.date : "") + '"><div id="fDateErr">' + (co.date && co.date >= dmin && !isClosed(co.date) ? holidayNote(co.date) : "") + '</div><div id="fDayFull"></div>' + (dl ? sameDayHint() : '<div class="hint">Monday to Saturday. You\'ll receive a text message to confirm your pick-up time.</div>') + '</div>' +
         (dl ? timeField() : "") +
         (dl ? '<div class="field"><label>Where should we tip it?</label><div class="seg3">' + DATA.settings.tipLocations.map(function (t) { return '<button type="button" data-tip="' + esc(t) + '" aria-pressed="' + (co.tip === t) + '" class="' + (co.tip === t ? "on" : "") + '">' + esc(t) + "</button>"; }).join("") + '</div><div class="hint">Our trucks stay on the road, so we can\'t tip in backyards or on lawns past the nature strip.</div></div>' : "") +
         '<div class="field"><label for="fNotes">' + (dl ? "Access notes (optional)" : "Notes (optional)") + '</label><textarea id="fNotes" rows="2" maxlength="400" placeholder="' + (dl ? "e.g. Gate code, steep street, call when 10 minutes away." : "") + '">' + esc(co.notes) + "</textarea></div>";
       body.innerHTML = f;
+      showDayFull();
       if (dl && DATA.settings.addressSearch && !a.placeId) addressSearch($("#fAddr"), $("#fAddrList"));
       foot.innerHTML = totalsHtml() + '<button class="btn block" id="pay" style="margin-top:12px">Pay Secure Checkout</button>';
     }
@@ -512,11 +513,27 @@
         (!today || x.id.slice(0, 5) > DATA.settings.sameDayCutoff);
     });
   }
-  function deliverySlots() { return deliveryWindows().map(function (x) { return x.id; }); }
+  /* Full slots ("date/window"), marked by staff or by the online limit. The server checks again at payment. */
+  var FULL = [];
+  function slotFull(id) { return !!co.date && FULL.indexOf(co.date + "/" + id) > -1; }
+  function loadFull() {
+    fetch("/api/slots").then(function (r) { return r.json(); }).then(function (j) {
+      FULL = j.full || [];
+      if ($("#fTime")) { co.date = $("#fDate").value; co.time = $("#fTime").value; $("#fTime").closest(".field").outerHTML = timeField(); showDayFull(); save(); }
+    }).catch(function () {});
+  }
+  function dayFullMsg() {
+    var w = co.mode === "delivery" && co.date ? deliveryWindows() : [];
+    return w.length && w.every(function (x) { return slotFull(x.id); }) ? "Deliveries on " + prettyDate(co.date) + " are full. Please choose another date." : "";
+  }
+  function showDayFull() {
+    var m = dayFullMsg(), box = $("#fDayFull"); if (box) box.innerHTML = m ? '<div class="err" style="margin-top:8px">' + esc(m) + "</div>" : "";
+  }
+  function deliverySlots() { return deliveryWindows().filter(function (x) { return !slotFull(x.id); }).map(function (x) { return x.id; }); }
   function timeField() {
     var sl = deliverySlots(); if (co.time && sl.indexOf(co.time) < 0) co.time = "";
     return '<div class="field"><label for="fTime">Delivery time</label><select id="fTime"><option value="">Choose a time</option>' +
-      deliveryWindows().map(function (w) { return '<option value="' + w.id + '"' + (co.time === w.id ? " selected" : "") + ">" + esc(w.label) + "</option>"; }).join("") +
+      deliveryWindows().map(function (w) { return '<option value="' + w.id + '"' + (co.time === w.id ? " selected" : "") + (slotFull(w.id) ? " disabled" : "") + ">" + esc(w.label) + (slotFull(w.id) ? " (Full)" : "") + "</option>"; }).join("") +
       '</select><div class="hint">You\'ll receive a text message to confirm your time of delivery.</div></div>';
   }
   function sameDayProblem(d) {
@@ -537,7 +554,7 @@
       box.innerHTML = holidayNote(inp.value) + (co.mode === "delivery" && inp.value === dateAdd(0) ? '<div class="hint" style="color:#8a5a00"><b>Same-day delivery:</b> later delivery times only. We\'ll call you if we need to change the time.</div>' : "");
     }
     var tf = $("#fTime");
-    if (tf) { co.time = tf.value; tf.closest(".field").outerHTML = timeField(); save(); }
+    if (tf) { co.time = tf.value; tf.closest(".field").outerHTML = timeField(); showDayFull(); save(); }
   }
 
   function readForm() {
@@ -571,6 +588,7 @@
     if (!co.date) return "Please choose a date.";
     if (isClosed(co.date)) return closedMsg(co.date);
     var sp = sameDayProblem(co.date); if (sp) return sp;
+    if (dayFullMsg()) return dayFullMsg();
     if (co.mode === "delivery" && deliverySlots().indexOf(co.time) < 0) return "Please choose a delivery time.";
     return null;
   }
@@ -585,6 +603,7 @@
       body: JSON.stringify({ ad: window.ADV_AD ? window.ADV_AD() : null, items: cart, mode: co.mode, suburb: co.suburb, address: co.address, contact: co.contact, date: co.date, time: co.mode === "delivery" ? co.time : "", tip: co.tip, notes: co.notes, collector: co.mode !== "delivery" && co.collector && co.collector.other ? { name: co.collector.name, phone: co.collector.phone } : null })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
+        if (res.j.slotFull) loadFull();
         if (!res.ok || !res.j.url) throw new Error(res.j.error || "Checkout failed");
         count("checkout");
         store.set("pending", { ref: res.j.ref, at: Date.now() });
@@ -730,7 +749,7 @@
     }
     var rm = t.closest("[data-rm]"); if (rm) { cart.splice(+rm.dataset.rm, 1); save(); renderCart(); return; }
     var md = t.closest("[data-mode]"); if (md) { co.mode = md.dataset.mode; save(); renderCart(); return; }
-    if (t.closest("#toDetails")) { step = "details"; count("details"); renderCart(); return; }
+    if (t.closest("#toDetails")) { step = "details"; count("details"); renderCart(); loadFull(); return; }
     if (t.closest("#toCart")) { readForm(); step = "cart"; renderCart(); return; }
     if (t.closest("#addrChange")) { e.preventDefault(); readForm(); co.address = { line2: co.address.line2 || "" }; save(); renderCart(); return; }
     var tp = t.closest("[data-tip]"); if (tp) { readForm(); co.tip = tp.dataset.tip; save(); [].forEach.call(document.querySelectorAll("[data-tip]"), function (b) { var on = b.dataset.tip === co.tip; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }

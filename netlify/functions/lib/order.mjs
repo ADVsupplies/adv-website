@@ -189,7 +189,8 @@ export function loadsFor(volumes) {
   return loads + best(left);
 }
 
-export function buildOrder(catalog, body, now = new Date()) {
+// full = delivery slots that can't be booked, as "date/window" (see slots.mjs)
+export function buildOrder(catalog, body, now = new Date(), full = []) {
   const mode = body.mode === "pickup" ? "pickup" : "delivery";
   const c = body.contact || {};
   const first = String(c.first || "").trim().slice(0, 60);
@@ -266,6 +267,8 @@ export function buildOrder(catalog, body, now = new Date()) {
         : day && day.hours
         ? `${day.name} (${prettyDate(body.date)}) has shorter hours. Please choose a delivery time: ${slots.map(timeLabel).join(", ")}.`
         : `Please choose a delivery time: ${slots.map(timeLabel).join(", ")} for Zone ${suburb.z}.`);
+    if (full.includes(`${body.date}/${body.time}`))
+      throw Object.assign(new InputError(`Sorry, ${timeLabel(body.time)} on ${prettyDate(body.date)} is now full. Please choose another time or date.`), { slotFull: true });
     // Staff see when the order was placed, and same-day orders stand out, in the Detrack
     // Instructions (Make copies everything from "TIME:" onwards into ACCESS).
     const placed = `${prettyDate(localDate(now)).replace(",", "")}, ${prettyTime(now)}`;

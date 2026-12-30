@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery slots | ADV staff</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 Barlow,system-ui,sans-serif;background:#f3f3f1;color:#1a1a1a}
+header{background:#1a1a1a;color:#fff;padding:14px 16px;border-bottom:4px solid #c80000}
+h1{font-size:20px;margin:0}
+main{max-width:640px;margin:0 auto;padding:14px 12px 60px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 6px}
+.slot{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #eee}
+.slot div{flex:1}
+.slot small{display:block;color:#666}
+.slot.full b,.slot.full small{color:#a30000}
+button{font:inherit;font-weight:700;min-height:44px;min-width:112px;padding:8px 12px;border-radius:8px;border:2px solid #1a1a1a;background:#fff;color:#1a1a1a}
+button.go{background:#1a1a1a;color:#fff}
+button:disabled{opacity:.5}
+input{font:inherit;width:84px;min-height:44px;padding:8px;border:1px solid #999;border-radius:8px}
+.row{display:flex;gap:10px;align-items:center}
+p{margin:0 0 10px;color:#444}
+#msg{position:sticky;top:0}
+#msg div{background:#fdecec;color:#8a1010;padding:10px 14px;border-radius:8px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><h1>Delivery slots</h1></header>
+<main>
+<div id="msg" role="alert"></div>
+<div id="app"><p>Loading…</p></div>
+</main>
+<script>
+(function () {
+  var app = document.getElementById("app"), msg = document.getElementById("msg"), key = "", busy = false;
+  try { key = location.hash.slice(1) || localStorage.getItem("adv_slots_key") || ""; if (key) localStorage.setItem("adv_slots_key", key); }
+  catch (e) { key = location.hash.slice(1); }
+  function show(t) { msg.innerHTML = ""; if (t) { var d = document.createElement("div"); d.textContent = t; msg.appendChild(d); } }
+  function day(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }); }
+  function status(w) {
+    var n = w.online + " online order" + (w.online === 1 ? "" : "s");
+    if (w.mark === "full") return "Full (marked by staff), " + n;
+    if (w.full) return "Full (online limit reached), " + n;
+    if (w.mark === "open") return "Kept open by staff past the limit, " + n;
+    return "Open, " + n;
+  }
+  function render(v) {
+    app.innerHTML = '<div class="card"><p>Tap <b>Mark full</b> to stop customers choosing that time on the website. Tap <b>Reopen</b> to let them choose it again.</p></div>' +
+      '<div class="card"><h2>Online order limit</h2><p>A time closes by itself after this many online deliveries. Leave it blank for no limit. Phone and yard orders are not counted.</p>' +
+      '<form class="row" id="lim"><input id="n" type="number" inputmode="numeric" min="1" max="99" aria-label="Online deliveries per time" placeholder="None" value="' + (v.limit || "") + '"><button class="go">Save limit</button></form></div>' +
+      v.days.map(function (d) {
+        return '<div class="card"><h2>' + day(d.date) + "</h2>" + d.windows.map(function (w) {
+          return '<div class="slot' + (w.full ? " full" : "") + '"><div><b>' + w.label + "</b><small>" + status(w) + '</small></div><button data-d="' + d.date + '" data-w="' + w.id + '" data-f="' + (w.full ? 0 : 1) + '" class="' + (w.full ? "" : "go") + '" aria-label="' + (w.full ? "Reopen " : "Mark full ") + day(d.date) + " " + w.label + '">' + (w.full ? "Reopen" : "Mark full") + "</button></div>";
+        }).join("") + "</div>";
+      }).join("");
+    show(v.countError ? "Online orders couldn't be counted just now, so the numbers may be low. Refresh to try again." : "");
+  }
+  function call(body) {
+    if (busy) return; busy = true;
+    [].forEach.call(document.querySelectorAll("button"), function (b) { b.disabled = true; });
+    fetch("/api/slots", { method: body ? "POST" : "GET", cache: "no-store", headers: { "Content-Type": "application/json", "x-slots-key": key }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error); return j; }); })
+      .then(render)
+      .catch(function (e) { show(e.message || "Couldn't connect. Please try again."); if (!app.querySelector(".slot")) app.innerHTML = ""; })
+      .then(function () { busy = false; [].forEach.call(document.querySelectorAll("button"), function (b) { b.disabled = false; }); });
+  }
+  app.addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (b) call({ date: b.dataset.d, window: b.dataset.w, full: b.dataset.f === "1" }); });
+  app.addEventListener("submit", function (e) { e.preventDefault(); var v = document.getElementById("n").value.trim(); call({ limit: v ? Number(v) : null }); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) call(); });
+  call();
+})();
+</script>
+</body>
+</html>

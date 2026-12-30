@@ -1,5 +1,6 @@
 import { getCatalog } from "./lib/catalog.mjs";
 import { buildOrder, InputError } from "./lib/order.mjs";
+import { fullSlots } from "./lib/slots.mjs";
 import { sq } from "./lib/square.mjs";
 import { placesEnabled, resolve, okPlaceId } from "./lib/places.mjs";
 
@@ -30,7 +31,8 @@ export default async (req) => {
       body.suburb = a.suburb;
       body.address = { line1: a.line1, line2: body.address?.line2, postcode: a.postcode };
     }
-    const built = buildOrder(catalog, body);
+    const full = body.mode === "pickup" ? [] : await fullSlots();
+    const built = buildOrder(catalog, body, new Date(), full);
     const site = (process.env.URL || new URL(req.url).origin).replace(/\/$/, "");
 
     const delivery = built.mode === "delivery";
@@ -64,7 +66,7 @@ export default async (req) => {
     }
     return json(200, { url: r.payment_link.url, ref: built.ref });
   } catch (e) {
-    if (e instanceof InputError) return json(400, { error: e.message });
+    if (e instanceof InputError) return json(400, { error: e.message, slotFull: e.slotFull });
     console.error("checkout error", e);
     return json(502, { error: "Sorry, checkout isn't working right now. Please call (03) 9799 6399 and we'll take your order." });
   }
